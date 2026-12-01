@@ -94,6 +94,9 @@ jobs:
           import io
           import json
           import os
+          import subprocess
+          import tempfile
+          from pathlib import Path
           from urllib.error import HTTPError, URLError
           from urllib.parse import urlencode
           from urllib.request import urlopen
@@ -101,6 +104,7 @@ jobs:
           sheet_id = os.environ["SPREADSHEET_ID"]
           base_url = f"https://docs.google.com/spreadsheets/d/{sheet_id}/gviz/tq"
           failed = False
+          datasets = {}
           for name, sheet, required in (
               ("videos.csv", "シート1", {"number", "title", "artist", "videoId"}),
               ("meta.csv", "管理用", {"項目", "値"}),
@@ -117,7 +121,20 @@ jobs:
                       with io.TextIOWrapper(response, encoding="utf-8-sig", newline="") as stream:
                           reader = csv.reader(stream, strict=True)
                           columns = next(reader, [])
-                          count = sum(any(cell.strip() for cell in row) for row in reader)
+                          rows = []
+                          named_columns = [column for column in columns if column]
+                          if len(set(named_columns)) != len(named_columns):
+                              raise csv.Error("duplicate columns")
+                          for row in reader:
+                              if not any(cell.strip() for cell in row):
+                                  continue
+                              if len(row) != len(columns) or any(
+                                  not column and cell.strip() for column, cell in zip(columns, row)
+                              ):
+                                  raise csv.Error("unexpected row shape")
+                              rows.append({
+                                  column: cell for column, cell in zip(columns, row) if column
+                              })
               except HTTPError as error:
                   print(f"{name}: HTTP {error.code}")
                   failed = True
@@ -126,12 +143,40 @@ jobs:
                   print(f"{name}: unable to read CSV ({type(error).__name__})")
                   failed = True
                   continue
-              print(f"{name}: rows={count}; columns={json.dumps(columns, ensure_ascii=False)}")
+              print(f"{name}: rows={len(rows)}; columns={json.dumps(named_columns, ensure_ascii=False)}")
               missing = required.difference(columns)
-              if missing or not count:
+              if missing or not rows:
                   print(f"{name}: expected data rows and columns; missing={json.dumps(sorted(missing), ensure_ascii=False)}")
                   failed = True
-          raise SystemExit(int(failed))
+              datasets[name] = rows
+          if failed:
+              raise SystemExit(1)
+
+          published = json.loads(Path("data/videos.json").read_text(encoding="utf-8"))
+          by_number = {str(row["number"]).strip(): row for row in published}
+          matched = [(by_number[key], row) for row in datasets["videos.csv"]
+                     if (key := row["number"].strip()) in by_number]
+          print(f"Published number matches: {len(matched)}/{len(datasets['videos.csv'])}")
+          for field in ("videoId", "start", "end"):
+              differences = sum(
+                  str(old.get(field) or "").strip() != new.get(field, "").strip()
+                  for old, new in matched
+              )
+              print(f"{field}: {differences} text differences among matched records")
+
+          with tempfile.TemporaryDirectory() as directory:
+              paths = []
+              for name, rows in datasets.items():
+                  path = Path(directory) / Path(name).with_suffix(".json")
+                  path.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
+                  paths.append(path)
+              result = subprocess.run(
+                  ["node", "scripts/validate-video-data.mjs", *paths],
+                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+              )
+          if result.returncode:
+              raise SystemExit("Direct Google Sheets JSON failed data validation. No files were published.")
+          print("Direct Google Sheets JSON passed data validation. No files were published.")
           PY
 
       - name: Generate static video fallback
