@@ -2,6 +2,11 @@ name: Update JSON data
 
 on:
   workflow_dispatch:
+    inputs:
+      diagnostics_only:
+        description: Report fetch diagnostics without publishing
+        type: boolean
+        default: false
   schedule:
     - cron: "37 15 * * *"
 
@@ -11,10 +16,14 @@ permissions:
 jobs:
   update-json-data:
     runs-on: ubuntu-latest
+    env:
+      DIAGNOSTICS_ONLY: ${{ github.ref != 'refs/heads/main' || inputs.diagnostics_only }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: ${{ github.ref == 'refs/heads/main' && !inputs.diagnostics_only }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
@@ -29,18 +38,47 @@ jobs:
           tmp_dir="$(mktemp -d)"
           trap 'rm -rf "$tmp_dir"' EXIT
 
-          curl --fail --location --silent --show-error \
-            --retry 3 --retry-delay 5 --retry-all-errors \
-            "https://opensheet.elk.sh/1sZGH3TGYdC5UShrIEFEe2T8-axXEFet6qsxbqCoHX5o/%E3%82%B7%E3%83%BC%E3%83%881" \
-            --output "$tmp_dir/videos.json"
+          fetch_json() {
+            local name="$1" url="$2"
+            printf '%s: ' "$name"
+            if ! curl --fail --location --silent --show-error \
+              --retry 3 --retry-delay 5 --retry-all-errors \
+              --write-out 'HTTP %{http_code}; content-type: %{content_type}; bytes: %{size_download}\n' \
+              --output "$tmp_dir/$name" "$url"; then
+              return 1
+            fi
 
-          curl --fail --location --silent --show-error \
-            --retry 3 --retry-delay 5 --retry-all-errors \
-            "https://opensheet.elk.sh/1sZGH3TGYdC5UShrIEFEe2T8-axXEFet6qsxbqCoHX5o/管理用" \
-            --output "$tmp_dir/meta.json"
+            python3 - "$tmp_dir/$name" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
 
-          python3 -m json.tool "$tmp_dir/videos.json" > /dev/null
-          python3 -m json.tool "$tmp_dir/meta.json" > /dev/null
+          path = Path(sys.argv[1])
+          try:
+              data = json.loads(path.read_bytes())
+          except (ValueError, UnicodeError):
+              sys.exit(f"{path.name}: response is not valid JSON")
+          if not isinstance(data, list):
+              sys.exit(f"{path.name}: expected a JSON array, got {type(data).__name__}")
+          first_keys = list(data[0]) if data and isinstance(data[0], dict) else []
+          print(f"{path.name}: rows={len(data)}; first row keys={json.dumps(first_keys, ensure_ascii=False)}")
+          PY
+          }
+
+          failed=0
+          fetch_json videos.json "https://opensheet.elk.sh/1sZGH3TGYdC5UShrIEFEe2T8-axXEFet6qsxbqCoHX5o/%E3%82%B7%E3%83%BC%E3%83%881" || failed=1
+          fetch_json meta.json "https://opensheet.elk.sh/1sZGH3TGYdC5UShrIEFEe2T8-axXEFet6qsxbqCoHX5o/%E7%AE%A1%E7%90%86%E7%94%A8" || failed=1
+          if [ "$failed" -ne 0 ]; then exit 1; fi
+
+          if [ "$DIAGNOSTICS_ONLY" = "true" ]; then
+            if ! node scripts/validate-video-data.mjs "$tmp_dir/videos.json" "$tmp_dir/meta.json" >/dev/null 2>&1; then
+              echo "::error::Fetched JSON failed data validation. No files were published."
+              exit 1
+            fi
+            echo "Fetched JSON passed data validation. No files were published."
+            exit 0
+          fi
+
           node scripts/validate-video-data.mjs "$tmp_dir/videos.json" "$tmp_dir/meta.json"
 
           mkdir -p data
@@ -48,9 +86,11 @@ jobs:
           cp "$tmp_dir/meta.json" data/meta.json
 
       - name: Generate static video fallback
+        if: env.DIAGNOSTICS_ONLY != 'true'
         run: node scripts/generate-static-video-fallback.mjs
 
       - name: Commit and push changes
+        if: env.DIAGNOSTICS_ONLY != 'true'
         run: |
           set -euo pipefail
 

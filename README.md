@@ -69,6 +69,8 @@ pnpm run validate:data
 
 固定IDの重複、`full_number`の参照切れ、曲名・アーティスト名を含む必須項目、動画ID、時刻範囲、日付、`player_aspect`などを確認します。JSON自動更新Workflowでも、取得データをリポジトリへ反映する前に同じ検査を実行します。
 
+取得トラブルの調査では、GitHub Actionsの`Update JSON data`を作業ブランチで手動実行します。`Fetch and validate JSON data`に各取得先のHTTPステータス、件数、先頭行の列名が出ます。作業ブランチの実行は公開データを更新しません。`main`でも`diagnostics_only`を有効にすれば同じ確認だけを実行できます。
+
 `data/videos.json`更新時は、検索エンジン等がJavaScriptなしでも最新記録を読めるよう、トップページ内の静的フォールバックも更新します。同時に、動画データが実際に変更された日を`sitemap.xml`の`lastmod`へ反映します。
 
 ```sh
