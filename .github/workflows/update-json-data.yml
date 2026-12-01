@@ -18,6 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       DIAGNOSTICS_ONLY: ${{ github.ref != 'refs/heads/main' || inputs.diagnostics_only }}
+      SPREADSHEET_ID: 1sZGH3TGYdC5UShrIEFEe2T8-axXEFet6qsxbqCoHX5o
 
     steps:
       - name: Checkout repository
@@ -66,8 +67,8 @@ jobs:
           }
 
           failed=0
-          fetch_json videos.json "https://opensheet.elk.sh/1sZGH3TGYdC5UShrIEFEe2T8-axXEFet6qsxbqCoHX5o/%E3%82%B7%E3%83%BC%E3%83%881" || failed=1
-          fetch_json meta.json "https://opensheet.elk.sh/1sZGH3TGYdC5UShrIEFEe2T8-axXEFet6qsxbqCoHX5o/%E7%AE%A1%E7%90%86%E7%94%A8" || failed=1
+          fetch_json videos.json "https://opensheet.elk.sh/$SPREADSHEET_ID/%E3%82%B7%E3%83%BC%E3%83%881" || failed=1
+          fetch_json meta.json "https://opensheet.elk.sh/$SPREADSHEET_ID/%E7%AE%A1%E7%90%86%E7%94%A8" || failed=1
           if [ "$failed" -ne 0 ]; then exit 1; fi
 
           if [ "$DIAGNOSTICS_ONLY" = "true" ]; then
@@ -84,6 +85,54 @@ jobs:
           mkdir -p data
           cp "$tmp_dir/videos.json" data/videos.json
           cp "$tmp_dir/meta.json" data/meta.json
+
+      - name: Compare direct Google Sheets responses
+        if: ${{ !cancelled() && env.DIAGNOSTICS_ONLY == 'true' }}
+        run: |
+          python3 - <<'PY'
+          import csv
+          import io
+          import json
+          import os
+          from urllib.error import HTTPError, URLError
+          from urllib.parse import urlencode
+          from urllib.request import urlopen
+
+          sheet_id = os.environ["SPREADSHEET_ID"]
+          base_url = f"https://docs.google.com/spreadsheets/d/{sheet_id}/gviz/tq"
+          failed = False
+          for name, sheet, required in (
+              ("videos.csv", "シート1", {"number", "title", "artist", "videoId"}),
+              ("meta.csv", "管理用", {"項目", "値"}),
+          ):
+              url = f"{base_url}?{urlencode({'sheet': sheet, 'headers': 1, 'tqx': 'out:csv'})}"
+              try:
+                  with urlopen(url, timeout=20) as response:
+                      content_type = response.headers.get_content_type()
+                      print(f"{name}: HTTP {response.status}; content-type: {content_type}")
+                      if content_type != "text/csv":
+                          print(f"{name}: expected a CSV response")
+                          failed = True
+                          continue
+                      with io.TextIOWrapper(response, encoding="utf-8-sig", newline="") as stream:
+                          reader = csv.reader(stream, strict=True)
+                          columns = next(reader, [])
+                          count = sum(any(cell.strip() for cell in row) for row in reader)
+              except HTTPError as error:
+                  print(f"{name}: HTTP {error.code}")
+                  failed = True
+                  continue
+              except (URLError, TimeoutError, UnicodeError, csv.Error) as error:
+                  print(f"{name}: unable to read CSV ({type(error).__name__})")
+                  failed = True
+                  continue
+              print(f"{name}: rows={count}; columns={json.dumps(columns, ensure_ascii=False)}")
+              missing = required.difference(columns)
+              if missing or not count:
+                  print(f"{name}: expected data rows and columns; missing={json.dumps(sorted(missing), ensure_ascii=False)}")
+                  failed = True
+          raise SystemExit(int(failed))
+          PY
 
       - name: Generate static video fallback
         if: env.DIAGNOSTICS_ONLY != 'true'
