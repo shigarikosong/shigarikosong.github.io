@@ -58,7 +58,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./tailwind.generated.css?v=4">
-  <link rel="stylesheet" href="./style.css?v=74">
+  <link rel="stylesheet" href="./style.css?v=75">
   <script src="https://www.youtube.com/iframe_api"></script>
 </head>
 <body style="background-color: #FFE36C;" class="text-gray-800">
@@ -818,7 +818,30 @@ YouTube / TikTok の動画を掲載しています。
       <span class="player-control-icon" aria-hidden="true"><img src="./assets/icon/icon-repeat.png?v=2" alt=""></span>
       <span class="player-control-label">リピートOFF</span>
     </button>
+    <button id="playbackQueueToggle" class="player-control-button" type="button" aria-label="再生キュー" title="再生キュー" aria-expanded="false" aria-controls="playbackQueuePanel">
+      <svg class="player-control-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h12M3 12h9M3 18h6m12-1V6l-6 2"/><circle cx="18" cy="17" r="3"/></svg>
+    </button>
   </div>
+  <section id="playbackQueuePanel" class="playback-queue" aria-labelledby="playbackQueueHeading" hidden>
+    <header class="playback-queue-header">
+      <h2 id="playbackQueueHeading">再生キュー</h2>
+      <button id="playbackQueueRefresh" class="player-control-button" type="button" aria-label="再生予定を更新" title="再生予定を更新">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6 7a7 7 0 0 1 12-1l2 6M4 12l2 6a7 7 0 0 0 12-1"/></svg>
+      </button>
+      <button id="playbackQueueClose" class="player-control-button" type="button" aria-label="再生キューを閉じる" title="閉じる">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg>
+      </button>
+    </header>
+    <div id="playbackQueueScroll" class="playback-queue-scroll" tabindex="0" aria-label="再生キューの曲一覧">
+      <h3>再生履歴</h3>
+      <ol id="playbackQueueHistory"></ol>
+      <h3 id="playbackQueueCurrentHeading">再生中</h3>
+      <p id="playbackQueueCurrent"></p>
+      <h3>次に再生</h3>
+      <ol id="playbackQueueUpcoming"></ol>
+      <p id="playbackQueueEmpty" hidden></p>
+    </div>
+  </section>
 </div>
 
 <!-- 固定プレイヤー -->
@@ -867,10 +890,10 @@ YouTube / TikTok の動画を掲載しています。
   <script src="./playback-policy.js?v=1"></script>
   <script src="./playback-transition-policy.js?v=2"></script>
   <script src="./end-countdown-policy.js?v=1"></script>
-  <script src="./player-size-policy.js?v=1"></script>
+  <script src="./player-size-policy.js?v=2"></script>
   <script src="./filter-share-url.js?v=1"></script>
   <script src="./filter-share.js?v=1"></script>
-  <script src="./script.js?v=110"></script>
+  <script src="./script.js?v=111"></script>
   <script src="./mobile-filter-modal.js?v=33"></script>
   <script src="./desktop-filter-panel.js?v=32"></script>
   <script src="./ui-polish.js?v=36"></script>

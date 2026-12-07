@@ -225,7 +225,7 @@ test('member disclosure and explicit collab-order renders are not hidden by card
     ['Member B', 'Member A']);
 });
 
-test('rendered filters, previous/next and random playback use the same visible rows', async t => {
+test('sequential controls and a new random session use visible rows after filtering', async t => {
   const app = await createAppFixture(t, [
     videoRow(firstId, { title: 'Keep A', '担当区分': 'VOCAL' }),
     videoRow(secondId, { title: 'Keep B', '担当区分': 'VOCAL' }),
@@ -234,9 +234,6 @@ test('rendered filters, previous/next and random playback use the same visible r
   ]);
   const { window, document, youtube } = app;
   youtube.ready();
-  app.play(`${firstId}__0`);
-  document.getElementById('randomModeBtn').click();
-  document.getElementById('nextVideoBtn').click();
 
   window.FilterState.setState({ searchQuery: 'Keep', exclude: { role: ['DANCE'] } });
   window.applyFilters({ scrollAfterUpdate: false });
@@ -247,7 +244,6 @@ test('rendered filters, previous/next and random playback use the same visible r
   document.getElementById('nextVideoBtn').click();
   assert.equal(window.nowPlayingKey, `${secondId}__0`);
 
-  document.getElementById('randomModeBtn').click();
   document.getElementById('prevVideoBtn').click();
   assert.equal(window.nowPlayingKey, `${firstId}__0`);
   document.getElementById('nextVideoBtn').click();
@@ -386,21 +382,113 @@ test('shuffle disables previous at the start without discarding forward history'
   assert.notEqual(window.nowPlayingKey, `${firstId}__0`);
 });
 
-test('automatic shuffle ignores forward history and clears it after changing tracks', async t => {
+test('automatic shuffle retraces forward history before consuming the fixed queue', async t => {
   const app = await createAppFixture(t, [firstId, secondId, thirdId].map(id => videoRow(id)), {
     storage: { playerRepeatMode: 'all' }
   });
   app.youtube.ready();
-  app.play(`${firstId}__0`);
+  app.document.getElementById('randomPlayButton').click();
+  assert.equal(app.window.nowPlayingKey, `${firstId}__0`);
   app.play(`${secondId}__0`);
-  app.document.getElementById('randomModeBtn').click();
   app.document.getElementById('prevVideoBtn').click();
   app.window.applySearchQuery(thirdId, { scrollAfterUpdate: false });
+  app.youtube.emitState(app.window.YT.PlayerState.ENDED);
+  assert.equal(app.window.nowPlayingKey, `${secondId}__0`);
   app.youtube.emitState(app.window.YT.PlayerState.ENDED);
   assert.equal(app.window.nowPlayingKey, `${thirdId}__0`);
   app.window.applySearchQuery(firstId, { scrollAfterUpdate: false });
   app.document.getElementById('nextVideoBtn').click();
   assert.equal(app.window.nowPlayingKey, `${firstId}__0`);
+});
+
+test('queue resize fits the expanded player only temporarily and preserves preferences', async t => {
+  const app = await createAppFixture(t, [videoRow(firstId)], {
+    storage: { playerSizePreference: '400', playerHorizontalPosition: '1' }
+  });
+  const { window, document } = app;
+  const panel = document.getElementById('playbackQueuePanel');
+  const stage = document.getElementById('playerStage');
+  const dock = document.getElementById('playerStageDock');
+  window.innerWidth = 1024;
+  panel.getBoundingClientRect = () => ({ left: window.innerWidth - 352, width: 340 });
+  dock.getBoundingClientRect = () => ({ left: 0, width: window.innerWidth });
+  app.youtube.ready();
+  app.play(`${firstId}__0`);
+  const initial = stage.style.width;
+  assert.ok(parseInt(initial, 10) > 648);
+  document.getElementById('playbackQueueToggle').click();
+  assert.equal(stage.style.width, '648px');
+  assert.ok(parseFloat(dock.style.getPropertyValue('--player-stage-offset-x')) < 0);
+
+  window.innerWidth = 1300;
+  window.dispatchEvent(new window.Event('resize'));
+  await app.flushFrames();
+  assert.equal(panel.hidden, false);
+  assert.equal(stage.style.width, initial);
+  window.innerWidth = 700;
+  window.dispatchEvent(new window.Event('resize'));
+  await app.flushFrames();
+  assert.ok(parseFloat(dock.style.getPropertyValue('--player-stage-offset-x')) >= 0);
+  document.getElementById('playbackQueueClose').click();
+  assert.equal(panel.hidden, true);
+  assert.equal(window.localStorage.getItem('playerSizePreference'), '400');
+  assert.equal(window.localStorage.getItem('playerHorizontalPosition'), '1');
+});
+
+test('fixed shuffle queue keeps its pool across filtering and refreshes only upcoming tracks', async t => {
+  const app = await createAppFixture(t, [
+    videoRow(firstId, { title: 'Old A' }),
+    videoRow(secondId, { title: 'Old B' }),
+    videoRow(thirdId, { title: 'New C' }),
+    videoRow('ddddddddddd', { title: 'New D' })
+  ]);
+  const { document, window } = app;
+  const button = id => document.getElementById(id);
+  const upcoming = () => [...document.querySelectorAll('#playbackQueueUpcoming li')].map(li => li.textContent);
+  app.youtube.ready();
+  window.applySearchQuery('Old', { scrollAfterUpdate: false });
+  button('randomPlayButton').click();
+  button('playbackQueueToggle').click();
+  assert.deepEqual(upcoming(), ['Old B / Artist']);
+  window.applySearchQuery('New', { scrollAfterUpdate: false });
+  assert.deepEqual(upcoming(), ['Old B / Artist']);
+  button('nextVideoBtn').click();
+  assert.equal(window.nowPlayingKey, `${secondId}__0`);
+  assert.deepEqual(upcoming(), ['Old A / Artist']);
+
+  button('playbackQueueRefresh').click();
+  assert.equal(window.nowPlayingKey, `${secondId}__0`);
+  assert.deepEqual(new Set(upcoming()), new Set(['New C / Artist', 'New D / Artist']));
+  assert.match(button('playbackQueueHistory').textContent, /Old A/);
+  app.play(`${thirdId}__0`);
+  assert.deepEqual(upcoming(), ['New D / Artist']);
+  assert.match(button('playbackQueueHistory').textContent, /Old B/);
+  button('randomPlayButton').click();
+  assert.equal(button('playbackQueueHistory').textContent, '');
+  assert.equal(upcoming().length, 1);
+});
+
+test('shuffle queue shows ten distinct upcoming tracks and grows history independently', async t => {
+  const ids = Array.from({ length: 14 }, (_, index) => `id${String(index).padStart(9, '0')}`);
+  const app = await createAppFixture(t, ids.map(id => videoRow(id)));
+  const { document } = app;
+  const button = id => document.getElementById(id);
+  const upcoming = () => [...document.querySelectorAll('#playbackQueueUpcoming li')].map(li => li.textContent);
+  app.youtube.ready();
+  app.play(`${ids[0]}__0`);
+  button('playbackQueueToggle').click();
+  assert.equal(upcoming().length, 0);
+  button('randomPlayButton').click();
+  assert.equal(new Set(upcoming()).size, 10);
+  const initial = upcoming();
+  button('nextVideoBtn').click();
+  assert.deepEqual(upcoming().slice(0, 9), initial.slice(1));
+  assert.equal(upcoming().length, 10);
+  for (let index = 0; index < 103; index++) button('nextVideoBtn').click();
+  assert.equal(button('playbackQueueHistory').children.length, 100);
+  assert.equal(upcoming().length, 10);
+  button('closePlayerBtn').click();
+  assert.equal(button('playbackQueuePanel').hidden, true);
 });
 
 test('mobile tag changes apply once and closing preserves the result', async t => {

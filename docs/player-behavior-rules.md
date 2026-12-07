@@ -42,9 +42,9 @@ The key identifying the currently playing video entry.
 
 The shuffled queue used for random playback.
 
-### `randomPlayQueueSignature`
+### `randomQueuePool`
 
-The signature used to confirm whether the queue still matches the current target list and random playback options.
+The session's eligible videos, captured when the queue is created or refreshed.
 
 ### `REPEAT_MODE_KEY`
 
@@ -119,7 +119,7 @@ Previous / next should move through the current visible list.
 - Random OFF previous: move to the previous video in the visible list.
 - Random ON previous: return to the previously played video from playback history. Disable the button at the beginning of history without falling back to the visible list; forward history remains available.
 - If random history leads to a video outside the current visible list, keep playback and scroll to the filtered-out notice.
-- Automatic advance continues to use the random queue, not forward history. Loading a different video outside history navigation clears forward history; closing the player clears both directions.
+- In shuffle mode, automatic advance retraces forward history just like manual Next. Selecting a different video directly starts a new path while preserving the remaining queue; closing the player clears the session.
 - At the list edge, keep the current looping behavior.
 
 Button handling and keyboard shortcut handling should not diverge. Keyboard shortcuts should call the same button behavior or shared functions.
@@ -154,23 +154,12 @@ Do not try to force support for cases the browser cannot reliably expose, such a
 
 ## 8. Random Playback Rules
 
-Random playback chooses from the current target list.
-
-The random queue is created by shuffling the target list.
-
-When possible, the currently playing video should be excluded from the next queue so the same song is less likely to appear immediately.
-
-When the target list changes, reset `randomPlayQueue`.
-
-Use `randomPlayQueueSignature` to detect target list changes.
-
-When random mode is ON, next playback should take the next video by:
-
-```js
-randomPlayQueue.shift()
-```
-
-Keep the queue-based behavior so repeats are unlikely until the queue has cycled.
+- The list-level Random button starts a new shuffle session from the current filtered list. It resets history and picks a current video plus up to ten distinct upcoming videos. A first manual card selection does not create a queue; shuffle advance can initialize one on demand.
+- Planned order and the pool survive filter changes. The queue's Refresh button snapshots the current nonempty filtered list, replaces only the unplayed plan, and preserves playback and history.
+- Refill at the tail, preferring unplayed videos, then videos outside the most recent ten history entries, then older entries among those ten. Do not include the current video or repeat a video to fill slots. If no other eligible video exists, shuffle does not advance.
+- A directly selected queued video is removed from upcoming and the slot is refilled at the tail. Other scheduled videos retain their order.
+- The panel shows up to 100 past entries, the current video, and up to ten upcoming entries, including forward history first. Shuffle OFF suspends the queue without deleting it. One-track repeat does not consume it.
+- The queue stays open across resize. When the expanded video would overlap it on a wide screen, temporarily align the video left and scale it down only if it can retain its ratio and minimum embed size. Otherwise show the queue in front. Closing the queue restores the preferred size and position without altering storage or the collapsed state.
 
 ## 9. Repeat Rules
 
@@ -191,7 +180,7 @@ On video end:
 - `off`: do nothing
 - `one`: play the same video again
 - `all` + random OFF: move to the next video
-- `all` + random ON: move to the next video from the auto-playable random queue
+- `all` + random ON: move through forward history and the fixed shuffle queue
 
 `PlaybackTransitionPolicy.getVideoEndTransition()` owns this decision. Both the native YouTube `ENDED` event and the end-time countdown should execute the resulting transition through the same path.
 
@@ -361,7 +350,7 @@ PC, mobile, and video-card tag owners render include and exclusion styles explic
 
 When changing player behavior, keep `currentFilteredVideos` aligned with the actual visible list.
 
-Random playback, previous/next, and automatic continuous playback should not drift away from the exclusion-filtered visible list.
+Sequential navigation uses the visible list. The shuffle queue uses its snapshot of the exclusion-filtered list until explicitly refreshed.
 
 Also see [Filter Tag Rules](filter-tag-rules.md).
 

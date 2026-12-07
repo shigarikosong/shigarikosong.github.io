@@ -98,6 +98,13 @@
     };
   }
 
+  function fitAlongside(size, availableWidth) {
+    if (size.width <= availableWidth) return size;
+    const height = Math.floor(size.height * availableWidth / size.width);
+    if (availableWidth < MIN_EMBED_VIEWPORT || height < MIN_EMBED_VIEWPORT) return null;
+    return { width: availableWidth, height };
+  }
+
   window.PlayerSizePolicy = Object.freeze({
     LAYOUT_LANDSCAPE,
     LAYOUT_SHORTS,
@@ -109,6 +116,7 @@
     resolveLayout,
     getAspectRatio,
     getPreferredMinimumHeight,
-    calculateSize
+    calculateSize,
+    fitAlongside
   });
 })();

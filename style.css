@@ -1380,7 +1380,7 @@ body.player-visible #desktopFilterPanel {
 @media (max-width: 480px) {
   .player-controls {
     display: grid;
-    grid-template-columns: repeat(5, minmax(44px, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 0;
     padding: 3px 8px;
   }
@@ -1394,6 +1394,92 @@ body.player-visible #desktopFilterPanel {
 
   .player-control-button-primary {
     min-height: 52px;
+  }
+}
+
+/* ===== Playback queue ===== */
+#playbackQueueToggle {
+  color: #344d7a;
+}
+
+#playbackQueueToggle[aria-expanded="true"] {
+  background: #c7e2f5;
+}
+
+.playback-queue {
+  position: fixed;
+  right: 12px;
+  bottom: var(--playback-queue-bottom, 64px);
+  display: flex;
+  flex-direction: column;
+  width: min(340px, calc(100% - 24px));
+  max-height: min(58dvh, calc(100dvh - var(--playback-queue-bottom, 64px) - 12px));
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #243247;
+  box-shadow: 0 6px 20px rgb(15 23 42 / 18%);
+}
+
+.playback-queue[hidden] {
+  display: none;
+}
+
+.playback-queue-header {
+  display: flex;
+  align-items: center;
+  padding: 0 4px 0 14px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.playback-queue-header h2 {
+  flex: 1;
+  font-weight: 700;
+}
+
+.playback-queue-header svg {
+  width: 20px;
+  height: 20px;
+}
+
+.playback-queue-header button:disabled {
+  opacity: 0.4;
+}
+
+.playback-queue-scroll {
+  position: relative;
+  min-height: 0;
+  padding: 0 14px 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+
+.playback-queue-scroll h3 {
+  padding: 8px 0 4px;
+  color: #475569;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.playback-queue-scroll li,
+.playback-queue-scroll p {
+  padding: 6px 0;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 0.875rem;
+}
+
+#playbackQueueCurrent {
+  color: #244783;
+  font-weight: 700;
+}
+
+@media (max-width: 639px) {
+  .playback-queue {
+    right: 8px;
+    width: calc(100% - 16px);
+    max-height: min(50dvh, calc(100dvh - var(--playback-queue-bottom, 64px) - 8px));
   }
 }
 
