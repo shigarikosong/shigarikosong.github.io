@@ -93,9 +93,10 @@ test('removing chips focuses a remaining chip, then the results when none remain
 
 for (const config of [
   { open: '#openFilterModal', modal: '#filterModal', first: '[data-sort="desc"]', last: '#applyFilters' },
-  { open: '#openSiteInfoModal', modal: '#siteInfoModal', first: '#closeSiteInfoModal', last: '#closeSiteInfoModalBottom' }
+  { open: '#openSiteInfoModal', modal: '#siteInfoModal', first: '#closeSiteInfoModal', last: '#closeSiteInfoModalBottom' },
+  { open: '#openSiteInfoFromFooter', modal: '#siteInfoModal', first: '#closeSiteInfoModal', last: '#closeSiteInfoModalBottom' }
 ]) {
-  test(`${config.modal} focuses inside, cycles Tab, closes via cancel and restores the opener`, async t => {
+  test(`${config.open} opens a dialog that cycles Tab, closes via cancel and restores the opener`, async t => {
     const { document, window } = await createAppFixture(t, rows, { mobile: config.modal === '#filterModal' });
     activate(document, config.open);
     const modal = document.querySelector(config.modal);

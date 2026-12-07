@@ -57,7 +57,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./tailwind.generated.css?v=3">
+  <link rel="stylesheet" href="./tailwind.generated.css?v=4">
   <link rel="stylesheet" href="./style.css?v=74">
   <script src="https://www.youtube.com/iframe_api"></script>
 </head>
@@ -100,16 +100,20 @@
       <p class="site-info-modal__lead">にじさんじ所属 司賀りこさんの歌ってみたや踊ってみた等をまとめたサイトです。</p>
 
       <h3>探す</h3>
-      <p>曲名・アーティスト名・タグで検索できます。タグを押すと、表示する / 表示しない / 指定なし を切り替えられます。</p>
+      <p>検索欄から曲名・アーティスト名・タグなどで探せます。動画一覧の曲名やアーティスト名を押しても、その名前で検索できます。</p>
+      <p>タグを押すと「表示する → 表示しない → 指定なし」の順に切り替わります。件数の横にある共有アイコンから、今の検索・絞り込み条件を共有できます。</p>
 
       <h3>聴く・見る</h3>
-      <p>ランダム再生や連続再生に対応しています。TikTok動画はシャッフル時の連続再生に含まれます。再生が始まらない場合は、埋め込み内の再生ボタンを押してください。</p>
+      <p>ランダム再生や連続再生に対応しています。TikTokの再生が始まらないときは、埋め込み内の再生ボタンを押してください。</p>
+      <h4 class="font-semibold">ショートカット(PCのみ)</h4>
+      <p>前の曲へ移動：<kbd>Shift + A</kbd><br>
+        次の曲へ移動：<kbd>Shift + D</kbd></p>
 
       <h3>検索のコツ</h3>
       <dl class="site-info-search-tips">
         <div>
           <dt><code>VOCAL 3D</code></dt>
-          <dd>両方を含むものを検索。ANDも使えます。</dd>
+          <dd>両方を含むものを検索。ANDでつないでも同じです。</dd>
         </div>
         <div>
           <dt><code>VOCAL OR DANCE</code></dt>
@@ -117,22 +121,33 @@
         </div>
         <div>
           <dt><code>VOCAL -Shorts</code></dt>
-          <dd>Shortsを含むものを除外</dd>
+          <dd>VOCALを含み、Shortsを含まないものを検索</dd>
         </div>
       </dl>
 
       <h3>アクセス解析について</h3>
       <p>当サイトでは、より使いやすいサイトにするため、Google Analytics 4を使用しています。取得される情報はアクセス数やサイトの利用状況に関する統計データであり、個人を特定する目的では利用していません。</p>
 
-      <h3>視聴履歴について</h3>
+      <h3>手動再生モード</h3>
       <div class="site-info-manual-play">
-        <p>通常の再生でYouTubeの視聴履歴に残らない場合は、手動再生モードもお試しください。手動再生モードをONにすると、動画カードを選んだあと、YouTubeプレイヤー上の再生ボタンから再生できます。</p>
+        <p>YouTubeの視聴履歴に残らないときは、手動再生モードもお試しください。ONにすると、動画を選んだあと、埋め込み内の再生ボタンを押して再生します。</p>
         <p class="site-info-manual-play__note">※視聴履歴への反映は、YouTube側の仕様や利用環境によって異なる場合があります。</p>
         <button id="manualPlayToggleButton" type="button" class="site-info-manual-play__button">手動再生モードをONにする</button>
       </div>
 
       <h3>ご注意</h3>
       <p>このサイトはファンによる非公式サイトです。ANYCOLOR株式会社・にじさんじ公式とは関係ありません。</p>
+
+      <h3>参考にしたサイト</h3>
+      <p>制作の参考にさせていただいたサイトです（敬称略・順不同）。</p>
+      <ul class="list-disc list-inside mb-3">
+        <li><a href="https://chimauta.pages.dev/" class="underline" target="_blank" rel="noopener">ちまうた｜町田ちま非公式ファンサイト</a></li>
+        <li><a href="https://uta.inui-dondon-sukininaru.net/" class="underline" target="_blank" rel="noopener">いぬいのうた | 戌亥とこ非公式ファンサイト</a></li>
+        <li><a href="https://nanaga-kita.com/" class="underline" target="_blank" rel="noopener">Nana Cheer!</a></li>
+        <li><a href="https://fvblog-2434.web.app/songs/" class="underline" target="_blank" rel="noopener">【非公式】加賀美ハヤトの歌リスト</a></li>
+      </ul>
+      <p>歌枠のタイムスタンプや曲情報をコメントで掲載してくださっている皆さまに感謝。</p>
+      <p>更新者：<a href="https://x.com/offlin_test_re" class="underline" target="_blank" rel="noopener">Offline Test</a> ｜ 連絡先：<a href="https://forms.gle/ngTy2LxoZmMoQP7D8" class="underline" target="_blank" rel="noopener">Googleフォーム</a></p>
     </div>
 
     <div class="site-info-modal__footer">
@@ -772,17 +787,7 @@ YouTube / TikTok の動画を掲載しています。
   <footer class="text-center text-xs text-gray-500 mt-12 px-4 pb-64 space-y-2">
   <p>本サイトはファンによる非公式ページです。</p>
   <p>動画は各配信プラットフォームの埋め込み機能を使用しています。</p>
-    
-<p class="mt-6">制作にあたり、以下のサイトを参考にさせていただきました（敬称略・順不同）：</p>
-<ul class="list-disc list-inside text-left mx-auto max-w-md text-gray-500">
-  <li><a href="https://chimauta.pages.dev/" class="underline" target="_blank" rel="noopener">ちまうた｜町田ちま非公式ファンサイト</a></li>
-  <li><a href="https://uta.inui-dondon-sukininaru.net/" class="underline" target="_blank" rel="noopener">いぬいのうた | 戌亥とこ非公式ファンサイト</a></li>
-  <li><a href="https://nanaga-kita.com/" class="underline" target="_blank" rel="noopener">Nana Cheer!</a></li>
-  <li><a href="https://fvblog-2434.web.app/songs/" class="underline" target="_blank" rel="noopener">【非公式】加賀美ハヤトの歌リスト</a></li>
-</ul>
-
-<p class="mt-6">歌枠のタイムスタンプや曲情報をコメントで掲載してくださっている皆さまに感謝。</p>
-
+  <button id="openSiteInfoFromFooter" type="button" class="underline" aria-haspopup="dialog" aria-controls="siteInfoModal">このサイトについて</button>
  <p id="lastUpdated">最終更新日：--</p>
 </footer>
  
@@ -871,7 +876,7 @@ YouTube / TikTok の動画を掲載しています。
   <script src="./ui-polish.js?v=36"></script>
   <script src="./player-collapse.js?v=36"></script>
   <script src="./filter-scroll-position.js?v=28"></script>
-  <script src="./site-info-modal.js?v=4"></script>
+  <script src="./site-info-modal.js?v=5"></script>
 
 </body>
 </html>

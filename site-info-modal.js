@@ -88,6 +88,7 @@
   }
 
   openButton.addEventListener("click", openModal);
+  document.getElementById("openSiteInfoFromFooter")?.addEventListener("click", openModal);
 
   closeButtons.forEach(button => {
     button.addEventListener("click", closeModal);
