@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createAppFixture, videoRow } from './app-test-fixture.mjs';
 
@@ -418,6 +419,7 @@ test('queue resize fits the expanded player only temporarily and preserves prefe
   assert.ok(parseInt(initial, 10) > 646);
   document.getElementById('playbackQueueToggle').click();
   assert.equal(stage.style.width, '646px');
+  assert.equal(document.body.classList.contains('is-playback-queue-overlay'), false);
   assert.ok(parseFloat(dock.style.getPropertyValue('--player-stage-offset-x')) < 0);
 
   window.innerWidth = 1300;
@@ -428,9 +430,11 @@ test('queue resize fits the expanded player only temporarily and preserves prefe
   window.innerWidth = 639;
   window.dispatchEvent(new window.Event('resize'));
   await app.flushFrames();
+  assert.equal(document.body.classList.contains('is-playback-queue-overlay'), true);
   assert.ok(parseFloat(dock.style.getPropertyValue('--player-stage-offset-x')) >= 0);
   document.getElementById('playbackQueueClose').click();
   assert.equal(panel.hidden, true);
+  assert.equal(document.body.classList.contains('is-playback-queue-overlay'), false);
   assert.equal(window.localStorage.getItem('playerSizePreference'), '400');
   assert.equal(window.localStorage.getItem('playerHorizontalPosition'), '1');
 });
@@ -580,6 +584,35 @@ test('mobile tag changes apply once and closing preserves the result', async t =
   await app.flushFrames();
   assert.equal(renders, 1);
   assert.deepEqual(app.visibleKeys(), [`${firstId}__0`]);
+});
+
+test('queue suppresses overlapping buttons but leaves the live countdown running', async t => {
+  const app = await createAppFixture(t, [videoRow(firstId, { end: 12 }), videoRow(secondId)], {
+    storage: { playerRepeatMode: 'all' }
+  });
+  const { document, window } = app;
+  const style = document.createElement('style');
+  style.textContent = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+  document.head.append(style);
+  app.youtube.ready();
+  app.play(`${firstId}__0`);
+  app.sampleTime(9);
+  await app.flushFrames();
+  const countdown = document.getElementById('endCountdownControls');
+  const display = element => window.getComputedStyle(element).display;
+  assert.notEqual(display(countdown), 'none');
+  document.getElementById('playbackQueueToggle').click();
+  assert.equal(display(countdown), 'none');
+  assert.equal(display(document.getElementById('backToTopButton')), 'none');
+  assert.equal(display(document.getElementById('nowPlayingFloatingButton')), 'none');
+  assert.notEqual(display(document.getElementById('closePlayerBtn')), 'none');
+  app.sampleTime(11);
+  assert.equal(document.getElementById('endCountdownTime').textContent, '1秒');
+  document.getElementById('playbackQueueClose').click();
+  assert.notEqual(display(countdown), 'none');
+  document.getElementById('playbackQueueToggle').click();
+  app.sampleTime(12);
+  assert.equal(window.nowPlayingKey, `${secondId}__0`);
 });
 
 test('end countdown advances once and closing stops all playback monitors', async t => {

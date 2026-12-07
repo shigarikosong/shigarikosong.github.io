@@ -1409,11 +1409,11 @@ body.player-visible #desktopFilterPanel {
 .playback-queue {
   position: fixed;
   right: 12px;
-  bottom: var(--playback-queue-bottom, 64px);
+  bottom: calc(var(--playback-queue-bottom, 64px) + var(--playback-queue-controls-space, 0px));
   display: flex;
   flex-direction: column;
   width: min(268px, calc(100% - 24px));
-  max-height: min(43dvh, calc(100dvh - var(--playback-queue-bottom, 64px) - 12px));
+  max-height: min(43dvh, calc(100dvh - var(--playback-queue-bottom, 64px) - var(--playback-queue-controls-space, 0px) - 12px));
   overflow: hidden;
   border: 1px solid #274474;
   border-radius: 8px;
@@ -1424,6 +1424,26 @@ body.player-visible #desktopFilterPanel {
 
 .playback-queue[hidden] {
   display: none;
+}
+
+.is-playback-queue-open #backToTopButton,
+.is-playback-queue-open #nowPlayingFloatingButton,
+.is-playback-queue-open #fixedPlayer .end-countdown-controls,
+.is-playback-queue-open #fixedPlayer .full-version-prompt-controls {
+  display: none;
+}
+
+.is-playback-queue-overlay {
+  --playback-queue-controls-space: 34px;
+}
+
+.is-playback-queue-overlay #fixedPlayer .player-window-actions,
+.is-playback-queue-open #fixedPlayer.is-collapsed .player-window-actions {
+  position: fixed;
+  inset: auto auto var(--playback-queue-bottom, 64px) 12px;
+  width: max-content;
+  transform: none;
+  pointer-events: none;
 }
 
 .playback-queue-header {
@@ -1539,7 +1559,7 @@ body.player-visible #desktopFilterPanel {
   .playback-queue {
     right: 8px;
     width: min(268px, calc(100% - 16px));
-    max-height: min(40dvh, calc(100dvh - var(--playback-queue-bottom, 64px) - 8px));
+    max-height: min(40dvh, calc(100dvh - var(--playback-queue-bottom, 64px) - var(--playback-queue-controls-space, 0px) - 8px));
   }
 }
 

@@ -390,6 +390,8 @@ function setPlaybackQueueOpen(open, { restoreFocus = true } = {}) {
   const toggle = document.getElementById('playbackQueueToggle');
   if (!panel || !toggle || panel.hidden === !open) return;
   panel.hidden = !open;
+  document.body.classList.toggle('is-playback-queue-open', open);
+  if (!open) document.body.classList.remove('is-playback-queue-overlay');
   toggle.setAttribute('aria-expanded', String(open));
   if (open) {
     renderPlaybackQueue({ showCurrent: true });
@@ -398,6 +400,7 @@ function setPlaybackQueueOpen(open, { restoreFocus = true } = {}) {
     window.FocusUtils.focus(toggle);
   }
   if (open || restoreFocus) adjustFixedPlayerBottom();
+  fixedPlayerEl?.dispatchEvent(new Event('playback-queue-visibility-change'));
 }
 
 // ===== リピート終了時処理 =====
@@ -1785,6 +1788,12 @@ function applyPlayerDimensions(size, { alignLeft = false } = {}) {
   }
 }
 
+function getPlaybackQueueControlsSpace() {
+  return document.body.classList.contains('is-playback-queue-overlay')
+    ? Number.parseFloat(getComputedStyle(document.body).getPropertyValue('--playback-queue-controls-space')) || 0
+    : 0;
+}
+
 function updateFixedPlayerOffsets() {
   const nowPlayingWrapperEl = document.getElementById('nowPlayingWrapper');
   if (!fixedPlayerEl || !nowPlayingWrapperEl) return;
@@ -1795,15 +1804,18 @@ function updateFixedPlayerOffsets() {
   }
 
   const nowPlayingHeight = nowPlayingWrapperEl.offsetHeight || 0;
-  nowPlayingWrapperEl.style.setProperty('--playback-queue-bottom', `${nowPlayingHeight + 8}px`);
-  fixedPlayerEl.style.bottom = `${nowPlayingHeight + 8}px`;
-
+  document.body.style.setProperty('--playback-queue-bottom', `${nowPlayingHeight + 8}px`);
   if (fixedPlayerEl.classList.contains('is-collapsed')) {
+    fixedPlayerEl.style.bottom = `${nowPlayingHeight + 8}px`;
+    document.body.classList.toggle('is-playback-queue-overlay',
+      document.body.classList.contains('is-playback-queue-open') && getViewportSize().width < 640);
     document.body.style.paddingBottom = `${nowPlayingHeight + 12}px`;
     return;
   }
 
-  const total = (fixedPlayerEl.offsetHeight || 0) + nowPlayingHeight + 12;
+  const controlsSpace = getPlaybackQueueControlsSpace();
+  fixedPlayerEl.style.bottom = `${nowPlayingHeight + 8 + controlsSpace}px`;
+  const total = (fixedPlayerEl.offsetHeight || 0) + nowPlayingHeight + 12 + controlsSpace;
   document.body.style.paddingBottom = `${total}px`;
 }
 
@@ -1813,17 +1825,28 @@ function setPlayerSizePreference(value, options = {}) {
   const size = calculatePlayerSize(playerSizePreference);
   const panel = document.getElementById('playbackQueuePanel');
   let alongside = null;
-  if (panel && !panel.hidden && getViewportSize().width >= 640 &&
+  if (panel && !panel.hidden &&
     !fixedPlayerEl.classList.contains('is-collapsed') && !isPlayerHandleInteractionActive) {
+    const narrow = getViewportSize().width < 640;
     const panelLeft = panel.getBoundingClientRect().left;
     const stageBounds = getPlayerHorizontalOffsetBounds(size.width);
     const viewportLeft = window.visualViewport?.offsetLeft || 0;
     const stageLeft = viewportLeft + 12 + (stageBounds.max - stageBounds.min) * playerHorizontalPosition;
-    if (panelLeft > 0 && stageLeft + size.width > panelLeft - 12) {
+    const overlaps = panelLeft > 0 && stageLeft + size.width > panelLeft - 12;
+    if (!narrow && overlaps) {
       alongside = window.PlayerSizePolicy.fitAlongside(size, Math.floor(panelLeft - viewportLeft - 24));
     }
+    document.body.classList.toggle('is-playback-queue-overlay', narrow || (overlaps && !alongside));
   }
-  applyPlayerDimensions(alongside || size, { alignLeft: Boolean(alongside) });
+  const controlsSpace = getPlaybackQueueControlsSpace();
+  let overlaySize = size;
+  if (controlsSpace) {
+    const available = getAvailablePlayerSize();
+    overlaySize = window.PlayerSizePolicy.calculateSize(playerSizePreference, activePlayerLayout, {
+      ...available, height: Math.max(1, available.height - controlsSpace)
+    });
+  }
+  applyPlayerDimensions(alongside || overlaySize, { alignLeft: Boolean(alongside) });
 
   if (persist) {
     persistPlayerSizePreference();
