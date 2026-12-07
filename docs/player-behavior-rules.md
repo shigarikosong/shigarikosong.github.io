@@ -42,9 +42,9 @@ The key identifying the currently playing video entry.
 
 The shuffled queue used for random playback.
 
-### `randomQueuePool`
+### `hasRandomQueueSession`
 
-The session's eligible videos, captured when the queue is created or refreshed.
+Whether a shuffle queue session has started, even if it has no remaining tracks.
 
 ### `REPEAT_MODE_KEY`
 
@@ -155,10 +155,11 @@ Do not try to force support for cases the browser cannot reliably expose, such a
 ## 8. Random Playback Rules
 
 - The list-level Random button starts a new shuffle session from the current filtered list. It resets history and picks a current video plus up to ten distinct upcoming videos. A first manual card selection does not create a queue; shuffle advance can initialize one on demand.
-- Planned order and the pool survive filter changes. Refresh snapshots the current nonempty filtered list and replaces everything after the current video, including the forward history after rewinding. The current video and the history before it stay in place.
+- Planned tracks keep their order across filter changes. Newly added tracks come only from the current filtered list, even when recycling previously played tracks. A filter change alone does not refill the queue. Refresh replaces everything after the current video from the current nonempty filtered list, including the forward history after rewinding. The current video and the history before it stay in place.
 - Refill at the tail, preferring unplayed videos, then videos outside the most recent ten history entries, then older entries among those ten. Do not include the current video or repeat a video to fill slots. If no other eligible video exists, shuffle does not advance.
 - A directly selected queued video is removed from upcoming and the slot is refilled at the tail. Other scheduled videos retain their order.
 - The panel shows up to 100 past entries, the current video, and up to ten upcoming entries, including forward history first. Manual Previous / Next follow the session queue even with shuffle OFF. With shuffle OFF, automatic advance still follows the visible list. One-track repeat does not consume the queue.
+- The panel height is based on 11 rows and capped by the viewport. Track count does not resize the panel; additional rows scroll inside it.
 - Queue rows can be selected directly. Jumping ahead moves earlier entries into the dimmed history without playing them; the remaining order is unchanged. Selecting a history row rewinds the queue and preserves the forward path.
 - While the queue is open, hide the page-top and now-playing jump buttons, countdown controls, and Full ver. prompt without changing their state or timers. Keep collapse/restore and close available. Collapsed controls dock to the left; overlay layouts reserve a separate strip above the playback bar for the controls.
 - The queue stays open across resize. When the expanded video would overlap it on a wide screen, temporarily align the video left and scale it down only if it can retain its ratio and minimum embed size. Otherwise show the queue in front. Closing the queue restores the preferred size and position without altering storage or the collapsed state.
@@ -352,7 +353,7 @@ PC, mobile, and video-card tag owners render include and exclusion styles explic
 
 When changing player behavior, keep `currentFilteredVideos` aligned with the actual visible list.
 
-Sequential navigation uses the visible list. The shuffle queue uses its snapshot of the exclusion-filtered list until explicitly refreshed.
+Sequential navigation and new shuffle selections use the visible list after exclusions. Tracks already planned for shuffle stay in place.
 
 Also see [Filter Tag Rules](filter-tag-rules.md).
 

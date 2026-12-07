@@ -1407,12 +1407,16 @@ body.player-visible #desktopFilterPanel {
 }
 
 .playback-queue {
+  --playback-queue-row-height: 32px;
+  --playback-queue-header-height: 36px;
   position: fixed;
   right: 12px;
   bottom: calc(var(--playback-queue-bottom, 64px) + var(--playback-queue-controls-space, 0px));
   display: flex;
   flex-direction: column;
   width: min(268px, calc(100% - 24px));
+  /* Header, current track, ten upcoming rows, padding and borders. */
+  height: calc(var(--playback-queue-header-height) + 11 * var(--playback-queue-row-height) + 21px);
   max-height: min(43dvh, calc(100dvh - var(--playback-queue-bottom, 64px) - var(--playback-queue-controls-space, 0px) - 12px));
   overflow: hidden;
   border: 1px solid #274474;
@@ -1448,6 +1452,7 @@ body.player-visible #desktopFilterPanel {
 
 .playback-queue-header {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   padding: 0 3px 0 10px;
   border-bottom: 1px solid #d5dce6;
@@ -1463,8 +1468,8 @@ body.player-visible #desktopFilterPanel {
 
 .playback-queue-header .player-control-button {
   color: #374151;
-  min-height: 36px;
-  height: 36px;
+  min-height: var(--playback-queue-header-height);
+  height: var(--playback-queue-header-height);
   flex-basis: 40px;
   min-width: 40px;
   width: 40px;
@@ -1481,6 +1486,7 @@ body.player-visible #desktopFilterPanel {
 
 .playback-queue-scroll {
   position: relative;
+  flex: 1;
   min-height: 0;
   padding: 4px 5px;
   overflow: auto;
@@ -1491,7 +1497,7 @@ body.player-visible #desktopFilterPanel {
 .playback-queue-scroll li button,
 .playback-queue-scroll p {
   display: block;
-  min-height: 32px;
+  min-height: var(--playback-queue-row-height);
   width: 100%;
   padding: 6px 5px;
   border-radius: 4px;
@@ -1564,9 +1570,9 @@ body.player-visible #desktopFilterPanel {
 }
 
 @media (pointer: coarse) {
-  .playback-queue-scroll li button,
-  .playback-queue-header .player-control-button {
-    min-height: 44px;
+  .playback-queue {
+    --playback-queue-row-height: 44px;
+    --playback-queue-header-height: 44px;
   }
 
   .playback-queue-header .player-control-button {

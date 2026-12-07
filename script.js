@@ -168,14 +168,14 @@ function playRandomVideoFromCurrentList() {
   playedQueueKeys.clear();
   setRandomModeEnabled(true);
   updateRandomModeButton();
-  replaceRandomPlayQueue(list);
+  resetRandomPlayQueue();
   loadVideo(randomVideo, null, { newQueueSession: true });
 }
 
 // ===== ランダムキュー =====
 const RANDOM_QUEUE_LIMIT = 10;
 let randomPlayQueue = [];
-let randomQueuePool = null;
+let hasRandomQueueSession = false;
 const playedQueueKeys = new Set();
 let endCountdownTimer = null;
 let endCountdownVideoKey = null;
@@ -187,9 +187,9 @@ let fullVersionPromptVideoKey = null;
 const FULL_VERSION_PROMPT_SECONDS = 10;
 const DEFAULT_FULL_VERSION_PROMPT_TEXT = "Full ver. を再生";
 
-function replaceRandomPlayQueue(videos) {
+function resetRandomPlayQueue() {
   randomPlayQueue = [];
-  randomQueuePool = [...new Map(videos.map(video => [getVideoKey(video), video])).values()];
+  hasRandomQueueSession = true;
 }
 
 function pushPlaybackHistory(video, history = playbackHistory) {
@@ -257,13 +257,14 @@ function shuffleVideos(videos) {
 }
 
 function fillRandomPlayQueue() {
-  if (!randomQueuePool || randomPlayQueue.length >= RANDOM_QUEUE_LIMIT) return;
+  if (!hasRandomQueueSession || randomPlayQueue.length >= RANDOM_QUEUE_LIMIT) return;
   const excluded = new Set([nowPlayingKey, ...randomPlayQueue.map(getVideoKey),
     ...forwardPlaybackHistory.map(getVideoKey)]);
   const recentKeys = [...playbackHistory, ...forwardPlaybackHistory.slice().reverse()]
     .slice(-RANDOM_QUEUE_LIMIT).map(getVideoKey);
   const recentOrder = new Map(recentKeys.map((key, index) => [key, index]));
-  const available = randomQueuePool.filter(video => !excluded.has(getVideoKey(video)));
+  const candidates = new Map(getCurrentPlaybackList().map(video => [getVideoKey(video), video]));
+  const available = [...candidates.values()].filter(video => !excluded.has(getVideoKey(video)));
   const unseen = available.filter(video => !playedQueueKeys.has(getVideoKey(video)));
   const older = available.filter(video => playedQueueKeys.has(getVideoKey(video)) &&
     !recentOrder.has(getVideoKey(video)));
@@ -280,10 +281,9 @@ function removeCurrentFromRandomQueue() {
 
 function playRandomNextVideo(loadVideoOptions = {}) {
   if (playFromHistory(forwardPlaybackHistory, playbackHistory, loadVideoOptions)) return;
-  if (!randomQueuePool) {
-    const list = getCurrentPlaybackList();
-    if (!list.length) return;
-    replaceRandomPlayQueue(list);
+  if (!hasRandomQueueSession) {
+    if (!getCurrentPlaybackList().length) return;
+    resetRandomPlayQueue();
   }
   fillRandomPlayQueue();
   const nextVideo = randomPlayQueue.shift();
@@ -292,7 +292,7 @@ function playRandomNextVideo(loadVideoOptions = {}) {
 
 function updatePlaybackQueueRefreshButton() {
   const button = document.getElementById('playbackQueueRefresh');
-  if (button) button.disabled = !randomQueuePool || !getCurrentPlaybackList().length;
+  if (button) button.disabled = !hasRandomQueueSession || !getCurrentPlaybackList().length;
 }
 
 function getPlaybackQueueUpcoming() {
@@ -568,7 +568,7 @@ function checkEndCountdown(video) {
   const hasShuffleTarget = !isRandomModeEnabled() ||
     forwardPlaybackHistory.some(candidate => getVideoKey(candidate) !== nowPlayingKey) ||
     randomPlayQueue.length > 0 ||
-    (randomQueuePool ?? getCurrentPlaybackList()).some(candidate => getVideoKey(candidate) !== getVideoKey(video));
+    getCurrentPlaybackList().some(candidate => getVideoKey(candidate) !== getVideoKey(video));
   if (!shouldUseEndAutoAdvance(video) || !hasShuffleTarget) {
     hideEndCountdownUi();
     return;
@@ -3352,7 +3352,7 @@ function clearNowPlayingState() {
   currentPlayingVideo = null;
   playbackHistory = [];
   forwardPlaybackHistory = [];
-  randomQueuePool = null;
+  hasRandomQueueSession = false;
   randomPlayQueue = [];
   playedQueueKeys.clear();
   setPlaybackQueueOpen(false, { restoreFocus: false });
@@ -3574,7 +3574,7 @@ function playPreviousVideo() {
 }
 
 function usesQueueForManualNavigation() {
-  return randomQueuePool !== null || isRandomModeEnabled();
+  return hasRandomQueueSession || isRandomModeEnabled();
 }
 
 function updatePreviousVideoButton() {
@@ -3613,10 +3613,9 @@ if (window.ResizeObserver) {
 }
 document.fonts?.ready.then(updatePlaybackQueueRowOverflow);
 document.getElementById('playbackQueueRefresh')?.addEventListener('click', () => {
-  const list = getCurrentPlaybackList();
-  if (!randomQueuePool || !list.length) return;
+  if (!hasRandomQueueSession || !getCurrentPlaybackList().length) return;
   forwardPlaybackHistory.length = 0;
-  replaceRandomPlayQueue(list);
+  resetRandomPlayQueue();
   fillRandomPlayQueue();
   renderPlaybackQueue({ showCurrent: true });
 });

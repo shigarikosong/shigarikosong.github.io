@@ -464,26 +464,36 @@ test('selecting an upcoming queue row skips earlier tracks into clickable histor
   assert.deepEqual(upcoming().slice(0, 3).map(row => row.textContent), original.slice(0, 3));
 });
 
-test('fixed shuffle queue keeps its pool across filtering and refreshes only upcoming tracks', async t => {
+test('shuffle keeps scheduled tracks and refills only from the current tag results', async t => {
   const app = await createAppFixture(t, [
-    videoRow(firstId, { title: 'Old A' }),
-    videoRow(secondId, { title: 'Old B' }),
-    videoRow(thirdId, { title: 'New C' }),
-    videoRow('ddddddddddd', { title: 'New D' })
+    videoRow(firstId, { title: 'Old A', '担当区分': 'VOCAL' }),
+    videoRow(secondId, { title: 'Old B', '担当区分': 'VOCAL' }),
+    videoRow(thirdId, { title: 'New C', '担当区分': 'DANCE' }),
+    videoRow('ddddddddddd', { title: 'New D', '担当区分': 'DANCE' })
   ]);
   const { document, window } = app;
   const button = id => document.getElementById(id);
   const upcoming = () => [...document.querySelectorAll('#playbackQueueUpcoming li')].map(li => li.textContent);
   app.youtube.ready();
-  window.applySearchQuery('Old', { scrollAfterUpdate: false });
+  button('openFilterModal').click();
+  document.querySelector('#modalRoleTags [data-filter-value="VOCAL"]').click();
+  button('applyFilters').click();
+  await app.flushFrames();
+  assert.equal(app.visibleKeys().length, 2);
   button('randomPlayButton').click();
   button('playbackQueueToggle').click();
   assert.deepEqual(upcoming(), ['Old B / Artist']);
-  window.applySearchQuery('New', { scrollAfterUpdate: false });
+
+  button('openFilterModal').click();
+  document.querySelector('#modalRoleTags [data-filter-value="VOCAL"]').click();
+  document.querySelector('#modalRoleTags [data-filter-value="DANCE"]').click();
+  button('applyFilters').click();
+  await app.flushFrames();
+  assert.deepEqual(app.visibleKeys(), [`${thirdId}__0`, 'ddddddddddd__0']);
   assert.deepEqual(upcoming(), ['Old B / Artist']);
   button('nextVideoBtn').click();
   assert.equal(window.nowPlayingKey, `${secondId}__0`);
-  assert.deepEqual(upcoming(), ['Old A / Artist']);
+  assert.deepEqual(new Set(upcoming()), new Set(['New C / Artist', 'New D / Artist']));
 
   button('playbackQueueRefresh').click();
   assert.equal(window.nowPlayingKey, `${secondId}__0`);
@@ -495,6 +505,14 @@ test('fixed shuffle queue keeps its pool across filtering and refreshes only upc
   button('randomPlayButton').click();
   assert.equal(button('playbackQueueHistory').textContent, '');
   assert.equal(upcoming().length, 1);
+
+  window.applySearchQuery('No match', { scrollAfterUpdate: false });
+  assert.equal(upcoming().length, 1);
+  button('nextVideoBtn').click();
+  assert.deepEqual(upcoming(), []);
+  const current = window.nowPlayingKey;
+  button('nextVideoBtn').click();
+  assert.equal(window.nowPlayingKey, current);
 });
 
 test('manual navigation keeps the queue with shuffle off and refresh replaces forward history', async t => {
