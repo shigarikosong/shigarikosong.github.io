@@ -234,7 +234,7 @@ PR前やPreview Deployment確認時に使う手動チェックリストです。
 - [ ] 通常時はRepeat OFFでもYouTube Next / Previous / ランダム再生が従来どおり再生開始する。
 - [ ] Random ON のPreviousは直前に再生していた曲へ戻る。
 - [ ] Random OFF のNextは順番通りに動く。
-- [ ] Random ON のNextはランダムキューに沿って動く。
+- [ ] Random ON のNextは、Previousで戻った後は履歴をたどり、履歴の先ではランダムキューに従う。曲終了時の自動送りは履歴ではなくランダムキューに従う。
 - [ ] 検証モードONのYouTube Next / Previous / ランダム再生は動画を表示するが、YouTube画面内の再生ボタンを押すまで再生開始しない。
 - [ ] 検証モードONで全曲リピートの動画終了後に次動画へ遷移しても、自動再生せずYouTube画面内の再生ボタンを待つ。
 - [ ] 全曲リピート + Random OFFの自動連続再生でもTikTokを飛ばし、次のYouTube動画へ進む。
