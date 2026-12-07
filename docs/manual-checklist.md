@@ -232,7 +232,7 @@ PR前やPreview Deployment確認時に使う手動チェックリストです。
 - [ ] 除外条件適用後、Next / Previous とランダム再生が非表示カードを選ばない。
 - [ ] Next / Previous が現在の表示リストに沿って動く。
 - [ ] 通常時はRepeat OFFでもYouTube Next / Previous / ランダム再生が従来どおり再生開始する。
-- [ ] Random ON のPreviousは直前に再生していた曲へ戻る。
+- [ ] Random ON のPreviousは履歴を戻る。先頭ではグレーアウトし、Nextの履歴は残る。Random OFFに戻すと一覧順のPreviousが使える。
 - [ ] Random OFF のNextは順番通りに動く。
 - [ ] Random ON のNextは、Previousで戻った後は履歴をたどり、履歴の先ではランダムキューに従う。曲終了時の自動送りは履歴ではなくランダムキューに従う。
 - [ ] 検証モードONのYouTube Next / Previous / ランダム再生は動画を表示するが、YouTube画面内の再生ボタンを押すまで再生開始しない。

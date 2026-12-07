@@ -356,6 +356,36 @@ test('manual shuffle navigation retraces multiple tracks before using the visibl
   }
 });
 
+test('shuffle disables previous at the start without discarding forward history', async t => {
+  const app = await createAppFixture(t, [firstId, secondId, thirdId].map(id => videoRow(id)));
+  const { document, window } = app;
+  const previous = document.getElementById('prevVideoBtn');
+  const next = document.getElementById('nextVideoBtn');
+  const shuffle = document.getElementById('randomModeBtn');
+  app.youtube.ready();
+  app.play(`${firstId}__0`);
+  shuffle.click();
+  assert.equal(previous.disabled, true);
+  assert.equal(next.disabled, false);
+
+  app.play(`${secondId}__0`);
+  assert.equal(previous.disabled, false);
+  previous.click();
+  assert.equal(window.nowPlayingKey, `${firstId}__0`);
+  assert.equal(previous.disabled, true);
+  previous.click();
+  assert.equal(window.nowPlayingKey, `${firstId}__0`);
+  next.click();
+  assert.equal(window.nowPlayingKey, `${secondId}__0`);
+  assert.equal(previous.disabled, false);
+
+  previous.click();
+  shuffle.click();
+  assert.equal(previous.disabled, false);
+  previous.click();
+  assert.notEqual(window.nowPlayingKey, `${firstId}__0`);
+});
+
 test('automatic shuffle ignores forward history and clears it after changing tracks', async t => {
   const app = await createAppFixture(t, [firstId, secondId, thirdId].map(id => videoRow(id)), {
     storage: { playerRepeatMode: 'all' }

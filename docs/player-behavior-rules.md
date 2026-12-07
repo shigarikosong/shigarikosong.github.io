@@ -117,7 +117,7 @@ Previous / next should move through the current visible list.
 - Random OFF next: move to the next video in the visible list.
 - Random ON manual next: retrace playback history after going back, then use the random queue once forward history is exhausted.
 - Random OFF previous: move to the previous video in the visible list.
-- Random ON previous: return to the previously played video from playback history when available.
+- Random ON previous: return to the previously played video from playback history. Disable the button at the beginning of history without falling back to the visible list; forward history remains available.
 - If random history leads to a video outside the current visible list, keep playback and scroll to the filtered-out notice.
 - Automatic advance continues to use the random queue, not forward history. Loading a different video outside history navigation clears forward history; closing the player clears both directions.
 - At the list edge, keep the current looping behavior.

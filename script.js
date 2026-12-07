@@ -217,6 +217,7 @@ function playFromHistory(history, oppositeHistory) {
       isRestoringPlaybackHistory = false;
     }
     pushPlaybackHistory(previousVideo, oppositeHistory);
+    updatePreviousVideoButton();
     if (shouldScrollToFilteredOutNotice) {
       requestAnimationFrame(scrollToNowPlayingCard);
     }
@@ -927,6 +928,7 @@ function updateRepeatModeButton() {
 }
 
 function updateRandomModeButton() {
+  updatePreviousVideoButton();
   const btn = document.getElementById('randomModeBtn');
   if (!btn) return;
 
@@ -3193,6 +3195,7 @@ function clearNowPlayingState() {
   currentPlayingVideo = null;
   playbackHistory = [];
   forwardPlaybackHistory = [];
+  updatePreviousVideoButton();
   isYouTubePlaybackRequested = false;
   resetTikTokPlaybackControl();
   updatePlayPauseButton();
@@ -3346,6 +3349,7 @@ function loadVideo(video, item, options = {}) {
 
   recordPlaybackHistoryForNext(video);
   updateNowPlaying(video);
+  updatePreviousVideoButton();
 }
 
 function closeFixedPlayer() {
@@ -3394,9 +3398,20 @@ function playNextVideo() {
 }
 
 function playPreviousVideo() {
-  if (isRandomModeEnabled() && playFromHistory(playbackHistory, forwardPlaybackHistory)) return;
+  if (isRandomModeEnabled()) {
+    playFromHistory(playbackHistory, forwardPlaybackHistory);
+    return;
+  }
 
   playAdjacentVideo(-1);
+}
+
+function updatePreviousVideoButton() {
+  const button = document.getElementById('prevVideoBtn');
+  if (!button) return;
+
+  button.disabled = isRandomModeEnabled() &&
+    !playbackHistory.some(video => getVideoKey(video) !== nowPlayingKey);
 }
 
 if (prevVideoBtn) {
@@ -3460,7 +3475,7 @@ document.addEventListener('keydown', event => {
   if (!isPlayerVisible()) return;
   if (!event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
 
-  if ((key === 'a' || code === 'KeyA') && prevVideoBtn) {
+  if ((key === 'a' || code === 'KeyA') && prevVideoBtn && !prevVideoBtn.disabled) {
     event.preventDefault();
     prevVideoBtn.click();
   } else if ((key === 'd' || code === 'KeyD') && nextVideoBtn) {
