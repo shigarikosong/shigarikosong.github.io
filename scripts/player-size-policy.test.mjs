@@ -6,6 +6,17 @@ import { loadBrowserScript, toPlain } from './browser-script-test-utils.mjs';
 const context = loadBrowserScript('player-size-policy.js');
 const policy = context.PlayerSizePolicy;
 
+test('キュー横では必要なときだけ比率を保って縮め、最低サイズで収まらなければ重ねる', () => {
+  assert.deepEqual(toPlain(policy.fitAlongside({ width: 280, height: 200 }, 400)), {
+    width: 280, height: 200
+  });
+  assert.deepEqual(toPlain(policy.fitAlongside({ width: 640, height: 360 }, 400)), {
+    width: 400, height: 225
+  });
+  assert.equal(policy.fitAlongside({ width: 640, height: 360 }, 300), null);
+  assert.equal(policy.fitAlongside({ width: 280, height: 500 }, 199), null);
+});
+
 test('動画属性から通常・Shorts・TikTokのレイアウトを選ぶ', () => {
   assert.equal(policy.resolveLayout({}), policy.LAYOUT_LANDSCAPE);
   assert.equal(policy.resolveLayout({ isShorts: true }), policy.LAYOUT_SHORTS);

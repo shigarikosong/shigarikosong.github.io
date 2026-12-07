@@ -430,6 +430,7 @@
     );
 
     return isCollapsed() ||
+      document.body.classList.contains("is-playback-queue-open") ||
       isHandleInteractionActive ||
       isPlayerSurfaceHovered ||
       hasKeyboardFocus;
@@ -529,6 +530,7 @@
     refreshNowPlayingMarquee();
     syncButtons();
     setMiniBarPadding();
+    if (document.body.classList.contains("is-playback-queue-open")) readjustExpandedPlayer();
     showWindowChrome({ autoHide: false });
   }
 
@@ -560,6 +562,14 @@
 
   collapseButton.addEventListener("click", togglePlayerSize);
   closeButton.addEventListener("click", hideMiniBar);
+  fixedPlayer.addEventListener("playback-queue-visibility-change", () => {
+    if (!isPlayerVisible()) return;
+    if (document.body.classList.contains("is-playback-queue-open")) {
+      showWindowChrome({ autoHide: false });
+    } else {
+      scheduleWindowChromeHide();
+    }
+  });
 
   const resizeHandle = document.getElementById("playerResizeHandle");
   const revealWindowChrome = () => showWindowChrome({ autoHide: false });
