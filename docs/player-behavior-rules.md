@@ -159,6 +159,7 @@ Do not try to force support for cases the browser cannot reliably expose, such a
 - Refill at the tail, preferring unplayed videos, then videos outside the most recent ten history entries, then older entries among those ten. Do not include the current video or repeat a video to fill slots. If no other eligible video exists, shuffle does not advance.
 - A directly selected queued video is removed from upcoming and the slot is refilled at the tail. Other scheduled videos retain their order.
 - The panel shows up to 100 past entries, the current video, and up to ten upcoming entries, including forward history first. Shuffle OFF suspends the queue without deleting it. One-track repeat does not consume it.
+- Queue rows can be selected directly. Jumping ahead moves earlier entries into the dimmed history without playing them; the remaining order is unchanged. Selecting a history row rewinds the queue and preserves the forward path.
 - The queue stays open across resize. When the expanded video would overlap it on a wide screen, temporarily align the video left and scale it down only if it can retain its ratio and minimum embed size. Otherwise show the queue in front. Closing the queue restores the preferred size and position without altering storage or the collapsed state.
 
 ## 9. Repeat Rules

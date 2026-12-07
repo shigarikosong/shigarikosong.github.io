@@ -409,15 +409,15 @@ test('queue resize fits the expanded player only temporarily and preserves prefe
   const panel = document.getElementById('playbackQueuePanel');
   const stage = document.getElementById('playerStage');
   const dock = document.getElementById('playerStageDock');
-  window.innerWidth = 1024;
-  panel.getBoundingClientRect = () => ({ left: window.innerWidth - 352, width: 340 });
+  window.innerWidth = 950;
+  panel.getBoundingClientRect = () => ({ left: window.innerWidth - 280, width: 268 });
   dock.getBoundingClientRect = () => ({ left: 0, width: window.innerWidth });
   app.youtube.ready();
   app.play(`${firstId}__0`);
   const initial = stage.style.width;
-  assert.ok(parseInt(initial, 10) > 648);
+  assert.ok(parseInt(initial, 10) > 646);
   document.getElementById('playbackQueueToggle').click();
-  assert.equal(stage.style.width, '648px');
+  assert.equal(stage.style.width, '646px');
   assert.ok(parseFloat(dock.style.getPropertyValue('--player-stage-offset-x')) < 0);
 
   window.innerWidth = 1300;
@@ -425,7 +425,7 @@ test('queue resize fits the expanded player only temporarily and preserves prefe
   await app.flushFrames();
   assert.equal(panel.hidden, false);
   assert.equal(stage.style.width, initial);
-  window.innerWidth = 700;
+  window.innerWidth = 639;
   window.dispatchEvent(new window.Event('resize'));
   await app.flushFrames();
   assert.ok(parseFloat(dock.style.getPropertyValue('--player-stage-offset-x')) >= 0);
@@ -433,6 +433,31 @@ test('queue resize fits the expanded player only temporarily and preserves prefe
   assert.equal(panel.hidden, true);
   assert.equal(window.localStorage.getItem('playerSizePreference'), '400');
   assert.equal(window.localStorage.getItem('playerHorizontalPosition'), '1');
+});
+
+test('selecting an upcoming queue row skips earlier tracks into clickable history', async t => {
+  const ids = Array.from({ length: 14 }, (_, index) => `id${String(index).padStart(9, '0')}`);
+  const app = await createAppFixture(t, ids.map(id => videoRow(id)));
+  const { document, window, youtube } = app;
+  const upcoming = () => [...document.querySelectorAll('#playbackQueueUpcoming button')];
+  const history = () => [...document.querySelectorAll('#playbackQueueHistory button')];
+  youtube.ready();
+  document.getElementById('randomPlayButton').click();
+  document.getElementById('nowPlayingWrapper').classList.remove('hidden');
+  document.getElementById('playbackQueueToggle').click();
+  const original = upcoming().map(row => row.textContent);
+  const initialId = window.nowPlayingKey.split('__')[0];
+  const playedCount = youtube.commands.length;
+  upcoming()[2].click();
+  assert.equal(window.nowPlayingKey, `${original[2].split(' / ')[0]}__0`);
+  assert.equal(youtube.commands.length, playedCount + 1);
+  assert.deepEqual(history().map(row => row.textContent), [`${initialId} / Artist`, ...original.slice(0, 2)]);
+  assert.deepEqual(upcoming().slice(0, 7).map(row => row.textContent), original.slice(3));
+
+  history()[0].click();
+  assert.equal(window.nowPlayingKey, `${initialId}__0`);
+  assert.equal(document.activeElement.id, 'playbackQueueCurrent');
+  assert.deepEqual(upcoming().slice(0, 3).map(row => row.textContent), original.slice(0, 3));
 });
 
 test('fixed shuffle queue keeps its pool across filtering and refreshes only upcoming tracks', async t => {

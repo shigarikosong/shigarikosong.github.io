@@ -215,29 +215,29 @@ function playFromHistory(history, oppositeHistory, loadVideoOptions = {}) {
   while (history.length) {
     const video = history.pop();
     if (!video || getVideoKey(video) === nowPlayingKey) continue;
-    const previousVideo = currentPlayingVideo;
-    const shouldScrollToFilteredOutNotice = !isVideoVisibleInCurrentFilters(video);
-
-    isRestoringPlaybackHistory = true;
-    try {
-      loadVideo(video, null, loadVideoOptions);
-    } finally {
-      isRestoringPlaybackHistory = false;
-    }
-    pushPlaybackHistory(previousVideo, oppositeHistory);
-    if (history === forwardPlaybackHistory) {
-      removeCurrentFromRandomQueue();
-      fillRandomPlayQueue();
-    }
-    updatePreviousVideoButton();
-    renderPlaybackQueue();
-    if (shouldScrollToFilteredOutNotice) {
-      requestAnimationFrame(scrollToNowPlayingCard);
-    }
+    pushPlaybackHistory(currentPlayingVideo, oppositeHistory);
+    restoreQueueVideo(video, { forward: history === forwardPlaybackHistory, loadVideoOptions });
     return true;
   }
 
   return false;
+}
+
+function restoreQueueVideo(video, { forward = false, loadVideoOptions = {}, focus = false } = {}) {
+  isRestoringPlaybackHistory = true;
+  try {
+    loadVideo(video, null, loadVideoOptions);
+  } finally {
+    isRestoringPlaybackHistory = false;
+  }
+  if (forward) {
+    removeCurrentFromRandomQueue();
+    fillRandomPlayQueue();
+  }
+  updatePreviousVideoButton();
+  renderPlaybackQueue({ showCurrent: focus });
+  if (focus) window.FocusUtils.focus(document.getElementById('playbackQueueCurrent'));
+  if (!isVideoVisibleInCurrentFilters(video)) requestAnimationFrame(scrollToNowPlayingCard);
 }
 
 function isVideoVisibleInCurrentFilters(video) {
@@ -295,36 +295,67 @@ function updatePlaybackQueueRefreshButton() {
   if (button) button.disabled = !randomQueuePool || !getCurrentPlaybackList().length;
 }
 
+function getPlaybackQueueUpcoming() {
+  const forwardKeys = new Set(forwardPlaybackHistory.map(getVideoKey));
+  return [...forwardPlaybackHistory.slice().reverse(),
+    ...randomPlayQueue.filter(video => !forwardKeys.has(getVideoKey(video)))]
+    .slice(0, RANDOM_QUEUE_LIMIT);
+}
+
+function playQueueRow(section, index) {
+  if (section === 'history') {
+    const [video, ...later] = playbackHistory.splice(index);
+    if (!video) return;
+    pushPlaybackHistory(currentPlayingVideo, forwardPlaybackHistory);
+    later.reverse().forEach(candidate => pushPlaybackHistory(candidate, forwardPlaybackHistory));
+    restoreQueueVideo(video, { focus: true });
+    return;
+  }
+
+  const upcoming = getPlaybackQueueUpcoming().slice(0, index + 1);
+  const video = upcoming.pop();
+  if (!video) return;
+  forwardPlaybackHistory.splice(Math.max(0, forwardPlaybackHistory.length - index - 1));
+  pushPlaybackHistory(currentPlayingVideo);
+  upcoming.forEach(candidate => {
+    pushPlaybackHistory(candidate);
+    playedQueueKeys.add(getVideoKey(candidate));
+  });
+  const traversed = new Set([...upcoming, video].map(getVideoKey));
+  randomPlayQueue = randomPlayQueue.filter(candidate => !traversed.has(getVideoKey(candidate)));
+  restoreQueueVideo(video, { forward: true, focus: true });
+}
+
 function renderPlaybackQueue({ showCurrent = false } = {}) {
   const panel = document.getElementById('playbackQueuePanel');
   if (!panel || panel.hidden) return;
   const scroll = document.getElementById('playbackQueueScroll');
-  const currentHeading = document.getElementById('playbackQueueCurrentHeading');
-  const anchoredAtCurrent = scroll.scrollTop >= currentHeading.offsetTop - 4;
+  const current = document.getElementById('playbackQueueCurrent');
+  const anchoredAtCurrent = scroll.scrollTop >= current.offsetTop - 4;
 
   const label = video => [video.title, video.artist].filter(Boolean).join(' / ');
-  function renderRows(id, videos) {
+  function renderRows(id, videos, section) {
     const list = document.getElementById(id);
-    list.replaceChildren(...videos.map(video => {
+    list.replaceChildren(...videos.map((video, index) => {
       const row = document.createElement('li');
-      row.textContent = label(video);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = label(video);
+      button.addEventListener('click', () => playQueueRow(section, index));
+      row.append(button);
       return row;
     }));
   }
-  const forwardKeys = new Set(forwardPlaybackHistory.map(getVideoKey));
-  const upcoming = [...forwardPlaybackHistory.slice().reverse(),
-    ...randomPlayQueue.filter(video => !forwardKeys.has(getVideoKey(video)))]
-    .slice(0, RANDOM_QUEUE_LIMIT);
-  renderRows('playbackQueueHistory', playbackHistory);
-  renderRows('playbackQueueUpcoming', upcoming);
-  document.getElementById('playbackQueueCurrent').textContent = currentPlayingVideo
-    ? label(currentPlayingVideo) : '';
+  const upcoming = getPlaybackQueueUpcoming();
+  renderRows('playbackQueueHistory', playbackHistory, 'history');
+  renderRows('playbackQueueUpcoming', upcoming, 'upcoming');
+  current.textContent = currentPlayingVideo ? label(currentPlayingVideo) : '';
   const status = document.getElementById('playbackQueueEmpty');
-  status.hidden = upcoming.length > 0 && isRandomModeEnabled();
-  status.textContent = upcoming.length ? 'シャッフルOFF：再生予定を保持中' : '再生予定はありません';
+  status.hidden = upcoming.length > 0;
+  status.textContent = '再生予定はありません';
   updatePlaybackQueueRefreshButton();
 
-  if (showCurrent || anchoredAtCurrent) scroll.scrollTop = currentHeading.offsetTop;
+  if (showCurrent || anchoredAtCurrent) scroll.scrollTop = current.offsetTop;
 }
 
 function setPlaybackQueueOpen(open, { restoreFocus = true } = {}) {
