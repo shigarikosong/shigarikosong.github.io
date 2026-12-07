@@ -1305,7 +1305,8 @@ body.player-visible #desktopFilterPanel {
   --player-control-icon-opacity: 1;
 }
 
-.player-control-button[data-state="unavailable"] {
+.player-control-button[data-state="unavailable"],
+#prevVideoBtn:disabled {
   --player-control-icon-opacity: 0.3;
   cursor: default;
 }

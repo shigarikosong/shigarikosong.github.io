@@ -340,6 +340,69 @@ test('random previous restores history even when the row is filtered out', async
   assert.ok(app.document.getElementById('nowPlayingFilteredOutNotice'));
 });
 
+test('manual shuffle navigation retraces multiple tracks before using the visible queue', async t => {
+  const ids = [firstId, secondId, thirdId];
+  const app = await createAppFixture(t, ids.map(id => videoRow(id)));
+  app.youtube.ready();
+  for (const id of ids) app.play(`${id}__0`);
+  app.document.getElementById('randomModeBtn').click();
+  app.window.applySearchQuery(firstId, { scrollAfterUpdate: false });
+  for (const [button, id] of [
+    ['prevVideoBtn', secondId], ['prevVideoBtn', firstId],
+    ['nextVideoBtn', secondId], ['nextVideoBtn', thirdId], ['nextVideoBtn', firstId]
+  ]) {
+    app.document.getElementById(button).click();
+    assert.equal(app.window.nowPlayingKey, `${id}__0`);
+  }
+});
+
+test('shuffle disables previous at the start without discarding forward history', async t => {
+  const app = await createAppFixture(t, [firstId, secondId, thirdId].map(id => videoRow(id)));
+  const { document, window } = app;
+  const previous = document.getElementById('prevVideoBtn');
+  const next = document.getElementById('nextVideoBtn');
+  const shuffle = document.getElementById('randomModeBtn');
+  app.youtube.ready();
+  app.play(`${firstId}__0`);
+  shuffle.click();
+  assert.equal(previous.disabled, true);
+  assert.equal(next.disabled, false);
+
+  app.play(`${secondId}__0`);
+  assert.equal(previous.disabled, false);
+  previous.click();
+  assert.equal(window.nowPlayingKey, `${firstId}__0`);
+  assert.equal(previous.disabled, true);
+  previous.click();
+  assert.equal(window.nowPlayingKey, `${firstId}__0`);
+  next.click();
+  assert.equal(window.nowPlayingKey, `${secondId}__0`);
+  assert.equal(previous.disabled, false);
+
+  previous.click();
+  shuffle.click();
+  assert.equal(previous.disabled, false);
+  previous.click();
+  assert.notEqual(window.nowPlayingKey, `${firstId}__0`);
+});
+
+test('automatic shuffle ignores forward history and clears it after changing tracks', async t => {
+  const app = await createAppFixture(t, [firstId, secondId, thirdId].map(id => videoRow(id)), {
+    storage: { playerRepeatMode: 'all' }
+  });
+  app.youtube.ready();
+  app.play(`${firstId}__0`);
+  app.play(`${secondId}__0`);
+  app.document.getElementById('randomModeBtn').click();
+  app.document.getElementById('prevVideoBtn').click();
+  app.window.applySearchQuery(thirdId, { scrollAfterUpdate: false });
+  app.youtube.emitState(app.window.YT.PlayerState.ENDED);
+  assert.equal(app.window.nowPlayingKey, `${thirdId}__0`);
+  app.window.applySearchQuery(firstId, { scrollAfterUpdate: false });
+  app.document.getElementById('nextVideoBtn').click();
+  assert.equal(app.window.nowPlayingKey, `${firstId}__0`);
+});
+
 test('mobile tag changes apply once and closing preserves the result', async t => {
   const app = await createAppFixture(t, [videoRow(firstId, { '担当区分': 'VOCAL' }), videoRow(secondId, { '担当区分': 'DANCE' })]);
   let renders = 0;

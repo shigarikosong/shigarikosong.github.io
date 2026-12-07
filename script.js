@@ -184,36 +184,40 @@ function resetRandomPlayQueue() {
   randomPlayQueueSignature = "";
 }
 
-function pushPlaybackHistory(video) {
+function pushPlaybackHistory(video, history = playbackHistory) {
   if (!video) return;
 
   const videoKey = getVideoKey(video);
-  const lastVideo = playbackHistory[playbackHistory.length - 1];
+  const lastVideo = history[history.length - 1];
   if (lastVideo && getVideoKey(lastVideo) === videoKey) return;
 
-  playbackHistory.push(video);
-  if (playbackHistory.length > 100) playbackHistory.shift();
+  history.push(video);
+  if (history.length > 100) history.shift();
 }
 
 function recordPlaybackHistoryForNext(video) {
   if (isRestoringPlaybackHistory || !currentPlayingVideo || !video) return;
   if (getVideoKey(currentPlayingVideo) === getVideoKey(video)) return;
 
+  forwardPlaybackHistory.length = 0;
   pushPlaybackHistory(currentPlayingVideo);
 }
 
-function playPreviousFromHistory() {
-  while (playbackHistory.length) {
-    const previousVideo = playbackHistory.pop();
-    if (!previousVideo || getVideoKey(previousVideo) === nowPlayingKey) continue;
-    const shouldScrollToFilteredOutNotice = !isVideoVisibleInCurrentFilters(previousVideo);
+function playFromHistory(history, oppositeHistory) {
+  while (history.length) {
+    const video = history.pop();
+    if (!video || getVideoKey(video) === nowPlayingKey) continue;
+    const previousVideo = currentPlayingVideo;
+    const shouldScrollToFilteredOutNotice = !isVideoVisibleInCurrentFilters(video);
 
     isRestoringPlaybackHistory = true;
     try {
-      loadVideo(previousVideo, null);
+      loadVideo(video, null);
     } finally {
       isRestoringPlaybackHistory = false;
     }
+    pushPlaybackHistory(previousVideo, oppositeHistory);
+    updatePreviousVideoButton();
     if (shouldScrollToFilteredOutNotice) {
       requestAnimationFrame(scrollToNowPlayingCard);
     }
@@ -924,6 +928,7 @@ function updateRepeatModeButton() {
 }
 
 function updateRandomModeButton() {
+  updatePreviousVideoButton();
   const btn = document.getElementById('randomModeBtn');
   if (!btn) return;
 
@@ -950,6 +955,7 @@ document.getElementById('modalSortOrder').value = "desc";
     var nowPlayingKey = null;
     var currentPlayingVideo = null;
     var playbackHistory = [];
+    var forwardPlaybackHistory = [];
     var isRestoringPlaybackHistory = false;
     const COLLAB_MEMBER_COMPACT_THRESHOLD = 5;
     let pendingListTagScrollVideoKey = null;
@@ -3188,6 +3194,8 @@ function clearNowPlayingState() {
   nowPlayingKey = null;
   currentPlayingVideo = null;
   playbackHistory = [];
+  forwardPlaybackHistory = [];
+  updatePreviousVideoButton();
   isYouTubePlaybackRequested = false;
   resetTikTokPlaybackControl();
   updatePlayPauseButton();
@@ -3341,6 +3349,7 @@ function loadVideo(video, item, options = {}) {
 
   recordPlaybackHistoryForNext(video);
   updateNowPlaying(video);
+  updatePreviousVideoButton();
 }
 
 function closeFixedPlayer() {
@@ -3382,16 +3391,27 @@ function playAdjacentVideo(direction, options = {}) {
 
 function playNextVideo() {
   if (isRandomModeEnabled()) {
-    playRandomNextVideo();
+    if (!playFromHistory(forwardPlaybackHistory, playbackHistory)) playRandomNextVideo();
   } else {
     playAdjacentVideo(1);
   }
 }
 
 function playPreviousVideo() {
-  if (isRandomModeEnabled() && playPreviousFromHistory()) return;
+  if (isRandomModeEnabled()) {
+    playFromHistory(playbackHistory, forwardPlaybackHistory);
+    return;
+  }
 
   playAdjacentVideo(-1);
+}
+
+function updatePreviousVideoButton() {
+  const button = document.getElementById('prevVideoBtn');
+  if (!button) return;
+
+  button.disabled = isRandomModeEnabled() &&
+    !playbackHistory.some(video => getVideoKey(video) !== nowPlayingKey);
 }
 
 if (prevVideoBtn) {
@@ -3455,7 +3475,7 @@ document.addEventListener('keydown', event => {
   if (!isPlayerVisible()) return;
   if (!event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
 
-  if ((key === 'a' || code === 'KeyA') && prevVideoBtn) {
+  if ((key === 'a' || code === 'KeyA') && prevVideoBtn && !prevVideoBtn.disabled) {
     event.preventDefault();
     prevVideoBtn.click();
   } else if ((key === 'd' || code === 'KeyD') && nextVideoBtn) {
