@@ -334,13 +334,23 @@ function renderPlaybackQueue({ showCurrent = false } = {}) {
   const anchoredAtCurrent = scroll.scrollTop >= current.offsetTop - 4;
 
   const label = video => [video.title, video.artist].filter(Boolean).join(' / ');
+  function setRowText(row, video) {
+    const viewport = document.createElement('span');
+    viewport.className = 'playback-queue-row-viewport';
+    const text = document.createElement('span');
+    text.className = 'playback-queue-row-text';
+    text.textContent = video ? label(video) : '';
+    row.title = text.textContent;
+    viewport.append(text);
+    row.replaceChildren(viewport);
+  }
   function renderRows(id, videos, section) {
     const list = document.getElementById(id);
     list.replaceChildren(...videos.map((video, index) => {
       const row = document.createElement('li');
       const button = document.createElement('button');
       button.type = 'button';
-      button.textContent = label(video);
+      setRowText(button, video);
       button.addEventListener('click', () => playQueueRow(section, index));
       row.append(button);
       return row;
@@ -349,13 +359,30 @@ function renderPlaybackQueue({ showCurrent = false } = {}) {
   const upcoming = getPlaybackQueueUpcoming();
   renderRows('playbackQueueHistory', playbackHistory, 'history');
   renderRows('playbackQueueUpcoming', upcoming, 'upcoming');
-  current.textContent = currentPlayingVideo ? label(currentPlayingVideo) : '';
+  setRowText(current, currentPlayingVideo);
   const status = document.getElementById('playbackQueueEmpty');
   status.hidden = upcoming.length > 0;
   status.textContent = '再生予定はありません';
   updatePlaybackQueueRefreshButton();
+  updatePlaybackQueueRowOverflow();
 
   if (showCurrent || anchoredAtCurrent) scroll.scrollTop = current.offsetTop;
+}
+
+function updatePlaybackQueueRowOverflow() {
+  const panel = document.getElementById('playbackQueuePanel');
+  if (!panel || panel.hidden) return;
+
+  // Measure all rows before writing animation state.
+  const widths = [...panel.querySelectorAll('.playback-queue-row-viewport')].map(viewport => ({
+    viewport,
+    overflow: viewport.firstElementChild.scrollWidth - viewport.clientWidth
+  }));
+  for (const { viewport, overflow } of widths) {
+    viewport.classList.toggle('is-overflowing', overflow > 1);
+    viewport.style.setProperty('--search-scroll-distance', `${Math.max(overflow, 0)}px`);
+    viewport.style.setProperty('--search-scroll-duration', `${Math.min(Math.max(overflow / 24, 3), 9)}s`);
+  }
 }
 
 function setPlaybackQueueOpen(open, { restoreFocus = true } = {}) {
@@ -2016,6 +2043,7 @@ window.addEventListener('message', handleTikTokPlayerMessage);
 window.addEventListener('resize', () => {
   requestAnimationFrame(adjustFixedPlayerBottom);
   requestAnimationFrame(updateActiveTagChipsPosition);
+  requestAnimationFrame(updatePlaybackQueueRowOverflow);
 });
 
 window.addEventListener('orientationchange', () => {
@@ -3506,7 +3534,7 @@ function playAdjacentVideo(direction, options = {}) {
 }
 
 function playNextVideo() {
-  if (isRandomModeEnabled()) {
+  if (usesQueueForManualNavigation()) {
     playRandomNextVideo();
   } else {
     playAdjacentVideo(1);
@@ -3514,7 +3542,7 @@ function playNextVideo() {
 }
 
 function playPreviousVideo() {
-  if (isRandomModeEnabled()) {
+  if (usesQueueForManualNavigation()) {
     playFromHistory(playbackHistory, forwardPlaybackHistory);
     return;
   }
@@ -3522,11 +3550,15 @@ function playPreviousVideo() {
   playAdjacentVideo(-1);
 }
 
+function usesQueueForManualNavigation() {
+  return randomQueuePool !== null || isRandomModeEnabled();
+}
+
 function updatePreviousVideoButton() {
   const button = document.getElementById('prevVideoBtn');
   if (!button) return;
 
-  button.disabled = isRandomModeEnabled() &&
+  button.disabled = usesQueueForManualNavigation() &&
     !playbackHistory.some(video => getVideoKey(video) !== nowPlayingKey);
 }
 
@@ -3552,9 +3584,15 @@ document.getElementById('playbackQueueToggle')?.addEventListener('click', () => 
   setPlaybackQueueOpen(document.getElementById('playbackQueuePanel').hidden);
 });
 document.getElementById('playbackQueueClose')?.addEventListener('click', () => setPlaybackQueueOpen(false));
+if (window.ResizeObserver) {
+  const scroll = document.getElementById('playbackQueueScroll');
+  if (scroll) new ResizeObserver(updatePlaybackQueueRowOverflow).observe(scroll);
+}
+document.fonts?.ready.then(updatePlaybackQueueRowOverflow);
 document.getElementById('playbackQueueRefresh')?.addEventListener('click', () => {
   const list = getCurrentPlaybackList();
   if (!randomQueuePool || !list.length) return;
+  forwardPlaybackHistory.length = 0;
   replaceRandomPlayQueue(list);
   fillRandomPlayQueue();
   renderPlaybackQueue({ showCurrent: true });

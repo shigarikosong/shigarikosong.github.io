@@ -493,6 +493,56 @@ test('fixed shuffle queue keeps its pool across filtering and refreshes only upc
   assert.equal(upcoming().length, 1);
 });
 
+test('manual navigation keeps the queue with shuffle off and refresh replaces forward history', async t => {
+  const lastId = 'ddddddddddd';
+  const app = await createAppFixture(t, [
+    videoRow(firstId, { title: 'Old A' }),
+    videoRow(secondId, { title: 'Old B' }),
+    videoRow(thirdId, { title: 'Old C' }),
+    videoRow(lastId, { title: 'New D' })
+  ]);
+  const { document, window } = app;
+  const button = id => document.getElementById(id);
+  const upcoming = () => [...document.querySelectorAll('#playbackQueueUpcoming button')];
+  app.youtube.ready();
+  window.applySearchQuery('Old', { scrollAfterUpdate: false });
+  button('randomPlayButton').click();
+  button('playbackQueueToggle').click();
+  upcoming()[0].click();
+  const current = window.nowPlayingKey;
+  button('nextVideoBtn').click();
+  const forward = window.nowPlayingKey;
+  button('prevVideoBtn').click();
+  button('randomModeBtn').click();
+  window.applySearchQuery('New', { scrollAfterUpdate: false });
+  button('nextVideoBtn').click();
+  assert.equal(window.nowPlayingKey, forward);
+  button('prevVideoBtn').click();
+  assert.equal(window.nowPlayingKey, current);
+  const history = button('playbackQueueHistory').textContent;
+  button('playbackQueueRefresh').click();
+  assert.equal(window.nowPlayingKey, current);
+  assert.equal(button('playbackQueueHistory').textContent, history);
+  assert.deepEqual(upcoming().map(row => row.textContent), ['New D / Artist']);
+  button('nextVideoBtn').click();
+  assert.equal(window.nowPlayingKey, `${lastId}__0`);
+});
+
+test('queue marquee marks only rows whose text exceeds the available width', async t => {
+  const app = await createAppFixture(t, [videoRow(firstId), videoRow(secondId)]);
+  const { document, window } = app;
+  document.getElementById('randomPlayButton').click();
+  document.getElementById('playbackQueueToggle').click();
+  const row = document.querySelector('#playbackQueueUpcoming .playback-queue-row-viewport');
+  assert.equal(row.classList.contains('is-overflowing'), false);
+  Object.defineProperty(row, 'clientWidth', { value: 160 });
+  Object.defineProperty(row.firstElementChild, 'scrollWidth', { value: 256 });
+  window.updatePlaybackQueueRowOverflow();
+  assert.equal(row.classList.contains('is-overflowing'), true);
+  assert.equal(row.style.getPropertyValue('--search-scroll-distance'), '96px');
+  assert.equal(row.closest('button').title, row.textContent);
+});
+
 test('shuffle queue shows ten distinct upcoming tracks and grows history independently', async t => {
   const ids = Array.from({ length: 14 }, (_, index) => `id${String(index).padStart(9, '0')}`);
   const app = await createAppFixture(t, ids.map(id => videoRow(id)));

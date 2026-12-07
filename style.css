@@ -1430,18 +1430,19 @@ body.player-visible #desktopFilterPanel {
   display: flex;
   align-items: center;
   padding: 0 3px 0 10px;
-  border-bottom: 1px solid rgb(255 255 255 / 18%);
+  border-bottom: 1px solid #d5dce6;
+  background: #fff;
 }
 
 .playback-queue-header h2 {
   flex: 1;
-  color: #cbd7eb;
+  color: #4b5563;
   font-size: 0.75rem;
   font-weight: 500;
 }
 
 .playback-queue-header .player-control-button {
-  color: #fff;
+  color: #374151;
   min-height: 36px;
   height: 36px;
   flex-basis: 40px;
@@ -1477,7 +1478,34 @@ body.player-visible #desktopFilterPanel {
   font-size: 0.8125rem;
   line-height: 1.35;
   text-align: left;
-  overflow-wrap: anywhere;
+}
+
+.playback-queue-scroll li,
+#playbackQueueCurrent {
+  border-bottom: 1px solid rgb(255 255 255 / 18%);
+}
+
+.playback-queue-row-viewport,
+.playback-queue-row-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .playback-queue-scroll :is(button, #playbackQueueCurrent):is(:hover, :focus-visible)
+    .playback-queue-row-viewport.is-overflowing .playback-queue-row-text {
+    width: max-content;
+    animation: video-search-action-scroll calc(var(--search-scroll-duration) + 2s) linear 0.45s infinite;
+  }
+}
+
+@media (hover: none) and (prefers-reduced-motion: no-preference) {
+  .playback-queue-row-viewport.is-overflowing .playback-queue-row-text {
+    width: max-content;
+    animation: video-search-action-scroll calc(var(--search-scroll-duration) + 2s) linear 0.65s infinite;
+  }
 }
 
 .playback-queue-scroll li button:hover {
@@ -1487,6 +1515,10 @@ body.player-visible #desktopFilterPanel {
 .playback-queue :focus-visible {
   outline: 2px solid #fff;
   outline-offset: -2px;
+}
+
+.playback-queue-header button:focus-visible {
+  outline-color: #374151;
 }
 
 #playbackQueueHistory button {

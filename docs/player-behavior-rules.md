@@ -114,9 +114,9 @@ The fixed player play / pause button controls YouTube through the YouTube IFrame
 
 Previous / next should move through the current visible list.
 
-- Random OFF next: move to the next video in the visible list.
+- Random OFF next without a session queue: move to the next video in the visible list.
 - Random ON manual next: retrace playback history after going back, then use the random queue once forward history is exhausted.
-- Random OFF previous: move to the previous video in the visible list.
+- Random OFF previous without a session queue: move to the previous video in the visible list.
 - Random ON previous: return to the previously played video from playback history. Disable the button at the beginning of history without falling back to the visible list; forward history remains available.
 - If random history leads to a video outside the current visible list, keep playback and scroll to the filtered-out notice.
 - In shuffle mode, automatic advance retraces forward history just like manual Next. Selecting a different video directly starts a new path while preserving the remaining queue; closing the player clears the session.
@@ -155,10 +155,10 @@ Do not try to force support for cases the browser cannot reliably expose, such a
 ## 8. Random Playback Rules
 
 - The list-level Random button starts a new shuffle session from the current filtered list. It resets history and picks a current video plus up to ten distinct upcoming videos. A first manual card selection does not create a queue; shuffle advance can initialize one on demand.
-- Planned order and the pool survive filter changes. The queue's Refresh button snapshots the current nonempty filtered list, replaces only the unplayed plan, and preserves playback and history.
+- Planned order and the pool survive filter changes. Refresh snapshots the current nonempty filtered list and replaces everything after the current video, including the forward history after rewinding. The current video and the history before it stay in place.
 - Refill at the tail, preferring unplayed videos, then videos outside the most recent ten history entries, then older entries among those ten. Do not include the current video or repeat a video to fill slots. If no other eligible video exists, shuffle does not advance.
 - A directly selected queued video is removed from upcoming and the slot is refilled at the tail. Other scheduled videos retain their order.
-- The panel shows up to 100 past entries, the current video, and up to ten upcoming entries, including forward history first. Shuffle OFF suspends the queue without deleting it. One-track repeat does not consume it.
+- The panel shows up to 100 past entries, the current video, and up to ten upcoming entries, including forward history first. Manual Previous / Next follow the session queue even with shuffle OFF. With shuffle OFF, automatic advance still follows the visible list. One-track repeat does not consume the queue.
 - Queue rows can be selected directly. Jumping ahead moves earlier entries into the dimmed history without playing them; the remaining order is unchanged. Selecting a history row rewinds the queue and preserves the forward path.
 - The queue stays open across resize. When the expanded video would overlap it on a wide screen, temporarily align the video left and scale it down only if it can retain its ratio and minimum embed size. Otherwise show the queue in front. Closing the queue restores the preferred size and position without altering storage or the collapsed state.
 
@@ -365,7 +365,7 @@ Before merging player-related behavior changes, check:
 - Previous / next move through the visible list.
 - `Shift + A` / `Shift + D` behave the same as previous/next.
 - Shortcuts do not fire while typing in `input`, `textarea`, `select`, or `contenteditable`.
-- Random OFF next is sequential.
+- Random OFF next is sequential when no session queue exists.
 - Random ON next follows the random queue.
 - The random queue makes immediate repeats unlikely.
 - `randomPlayQueue` resets after filter changes.
