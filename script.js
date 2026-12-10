@@ -2682,7 +2682,7 @@ window.requestSettledFilterScroll = requestSettledFilterScroll;
         const visibleVideos = getVisibleFilteredVideos(filtered);
 
         currentFilteredVideos = visibleVideos;
-        updateVideoAnniversaryVisibility(filterState);
+        updateVideoAnniversaryVisibility(searchQuery);
         updatePlaybackQueueRefreshButton();
         renderVideoList(visibleVideos, { reuseUnchanged: true });
         renderActiveTagChips();
@@ -2729,7 +2729,6 @@ function renderVideoAnniversaries() {
   for (const [years, posts] of groups) {
     const group = document.createElement('section');
     group.className = 'video-anniversary-group';
-    group.style.setProperty('--anniversary-columns', String(Math.min(posts.length, 3)));
     const heading = document.createElement('h2');
     heading.id = `video-anniversary-${years}`;
     heading.textContent = `公開から${years}年！`;
@@ -2746,10 +2745,8 @@ function renderVideoAnniversaries() {
   }
 }
 
-function updateVideoAnniversaryVisibility({ searchQuery, include, exclude }) {
-  const hasConditions = searchQuery.trim() || [...Object.values(include), ...Object.values(exclude)]
-    .some(value => Array.isArray(value) ? value.length > 0 : Boolean(value));
-  document.getElementById('videoAnniversaries').hidden = !videoAnniversaryYears.size || Boolean(hasConditions);
+function updateVideoAnniversaryVisibility(searchQuery) {
+  document.getElementById('videoAnniversaries').hidden = !videoAnniversaryYears.size || Boolean(searchQuery.trim());
 }
 
 function createVideoAnniversaryButton({ video, id, isSongStream }) {
@@ -2778,19 +2775,19 @@ function createVideoAnniversaryButton({ video, id, isSongStream }) {
   const name = document.createElement('span');
   name.className = 'video-anniversary-name';
   name.textContent = title;
-  button.append(thumbnail, name);
+  const label = document.createElement('span');
+  label.appendChild(name);
   if (artist) {
     const subtitle = document.createElement('span');
     subtitle.className = 'video-anniversary-artist';
     subtitle.textContent = artist;
-    button.appendChild(subtitle);
+    label.appendChild(subtitle);
   }
+  button.append(thumbnail, label);
   button.addEventListener('click', () => {
-    const key = getVideoKey(video);
-    const card = [...videoList.children].find(item => item.dataset.videoKey === key);
-    if (!card) return;
+    const card = findVideoListItemByKey(getVideoKey(video));
     loadVideo(video, card);
-    window.FocusUtils.focus(card.querySelector('.video-card-play-button'));
+    if (card) window.FocusUtils.focus(card.querySelector('.video-card-play-button'));
   });
   return button;
 }

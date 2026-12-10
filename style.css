@@ -21,13 +21,9 @@ body {
 
 /* ===== Video list ===== */
 .video-anniversaries {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 16px 20px;
-  width: min(100%, 56rem);
-  margin: 0 auto;
-  padding: 16px 1rem 0;
+  padding: 14px 1rem;
+  background: #dfebfa;
+  border-block: 1px solid #bfcee0;
 }
 
 .video-anniversaries[hidden] {
@@ -39,8 +35,12 @@ body {
 }
 
 .video-anniversary-group {
-  flex: 0 1 calc(var(--anniversary-columns) * 136px + (var(--anniversary-columns) - 1) * 8px);
-  min-width: 0;
+  max-width: 72rem;
+  margin: 0 auto;
+}
+
+.video-anniversary-group + .video-anniversary-group {
+  margin-top: 12px;
 }
 
 .video-anniversary-group h2 {
@@ -52,29 +52,35 @@ body {
 
 .video-anniversary-grid {
   display: grid;
-  grid-template-columns: repeat(var(--anniversary-columns), minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid #b8cbe1;
+}
+
+.video-anniversary-grid li {
+  min-width: 0;
+  border-bottom: 1px solid #b8cbe1;
 }
 
 .video-anniversary-button {
-  display: block;
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
   width: 100%;
   height: 100%;
-  padding: 5px;
-  border: 1px solid #b8cbe6;
-  border-radius: 8px;
-  background: #eff6ff;
+  padding: 7px 8px;
+  background: transparent;
   color: #1e3a69;
   text-align: left;
 }
 
 .video-anniversary-button:hover {
-  border-color: #3561a1;
+  background: #edf4fc;
 }
 
 .video-anniversary-button:focus-visible {
   outline: 2px solid #1d4ed8;
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
 .video-anniversary-thumbnail {
@@ -104,25 +110,19 @@ body {
 
 .video-anniversary-name,
 .video-anniversary-artist {
-  overflow: hidden;
+  display: block;
   overflow-wrap: anywhere;
 }
 
 .video-anniversary-name {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  margin-top: 4px;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
 .video-anniversary-artist {
-  display: block;
+  margin-top: 2px;
   color: #475569;
   font-size: 0.75rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .video-meta .video-anniversary-badge {
@@ -137,14 +137,29 @@ body {
   font-weight: 700;
 }
 
-@media (max-width: 639px) {
-  .video-anniversary-group {
-    flex-basis: 100%;
+@media (min-width: 960px) {
+  .video-anniversary-grid li:not(:nth-child(3n + 1)) {
+    border-left: 1px solid #b8cbe1;
   }
+}
 
+@media (min-width: 640px) and (max-width: 959px) {
   .video-anniversary-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    max-width: 360px;
+  }
+
+  .video-anniversary-grid li:nth-child(even) {
+    border-left: 1px solid #b8cbe1;
+  }
+}
+
+@media (max-width: 639px) {
+  .video-anniversary-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .video-anniversary-button {
+    grid-template-columns: 76px minmax(0, 1fr);
   }
 }
 
@@ -988,7 +1003,8 @@ body.site-info-modal-open {
   overflow: hidden;
 }
 
-section {
+#filterSection,
+.static-video-fallback {
   position: sticky;
   top: 0;
   z-index: 20;

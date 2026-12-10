@@ -57,9 +57,19 @@ test('anniversary showcase groups every matching post and plays the earliest son
   assert.equal(document.querySelectorAll('.video-anniversary-badge').length, 2);
   window.applySearchQuery('', { scrollAfterUpdate: false });
   assert.equal(showcase.hidden, false);
-  window.FilterState.setState({ exclude: { role: ['VOCAL'] } });
+  window.FilterState.setState({ include: { role: ['VOCAL'] } });
   window.applyFilters({ scrollAfterUpdate: false });
-  assert.equal(showcase.hidden, true);
+  assert.equal(showcase.hidden, false);
+  assert.match(document.getElementById('activeTagChipsInner').textContent, /VOCAL/);
+  window.FilterState.setTagState('role', 'VOCAL', 'exclude');
+  window.applyFilters({ scrollAfterUpdate: false });
+  assert.equal(showcase.hidden, false);
+  assert.equal(cards().length, 6);
+  assert.equal(document.querySelector(`[data-video-key="${secondId}__0"]`), null);
+  cards()[0].click();
+  assert.equal(window.nowPlayingKey, `${secondId}__0`);
+  assert.match(document.getElementById('nowPlayingFilteredOutNotice').textContent, /絞り込み条件/);
+  assert.equal(window.FilterState.isTagExcluded('role', 'VOCAL'), true);
 });
 
 test('anniversaries use the date in Japan and skip year-zero and month-only publications', async t => {
