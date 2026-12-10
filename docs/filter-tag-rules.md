@@ -275,6 +275,13 @@ Tag colors use a shared visual hierarchy instead of group-specific colors:
 - Hover and keyboard focus may use a light blue accent, but must not replace the include/exclude state indication.
 - Collab member `+N` / `-` controls are secondary disclosure controls, not tags. Keep them transparent with a light gray outline and muted text so they never appear more prominent than ordinary tags.
 
+### Video Anniversaries
+
+- The unfiltered top page groups posts by years since publication, in ascending order, under headings such as `公開から1年！`. A post matches only on the same calendar month and day in Japan, at least one year later. No matching posts means no showcase.
+- Group by platform and post ID, not track title. YouTube Shorts and TikTok are included; a YouTube and TikTok edition count separately. For a multi-row post, link to the earliest recorded start, and use the stream title for singing streams where available.
+- Show every match without a carousel. Cards wrap at the available width and use a common 4:3 thumbnail area without cropping the supplied image. Missing thumbnails use the platform label. The destination video card carries the anniversary badge.
+- Search and include/exclude conditions hide the showcase, not the matching destination badge. Sorting alone does not hide it. Activating a showcase entry uses normal card playback and transfers focus to the destination play button.
+
 ### Number Inspection
 
 - Normal browsing does not show row numbers, copy controls, or inspection settings. This is a convenience display mode, not authentication; `number` is already in the public JSON.

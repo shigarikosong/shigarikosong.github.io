@@ -20,6 +20,134 @@ body {
 }
 
 /* ===== Video list ===== */
+.video-anniversaries {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px 20px;
+  width: min(100%, 56rem);
+  margin: 0 auto;
+  padding: 16px 1rem 0;
+}
+
+.video-anniversaries[hidden] {
+  display: none;
+}
+
+.video-anniversaries:not([hidden]) + #videoList {
+  padding-top: 16px;
+}
+
+.video-anniversary-group {
+  flex: 0 1 calc(var(--anniversary-columns) * 136px + (var(--anniversary-columns) - 1) * 8px);
+  min-width: 0;
+}
+
+.video-anniversary-group h2 {
+  margin: 0 0 6px;
+  color: #1e3a69;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.video-anniversary-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--anniversary-columns), minmax(0, 1fr));
+  gap: 8px;
+}
+
+.video-anniversary-button {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 5px;
+  border: 1px solid #b8cbe6;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #1e3a69;
+  text-align: left;
+}
+
+.video-anniversary-button:hover {
+  border-color: #3561a1;
+}
+
+.video-anniversary-button:focus-visible {
+  outline: 2px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+.video-anniversary-thumbnail {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #e2e8f0;
+}
+
+.video-anniversary-placeholder {
+  color: #475569;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.video-anniversary-thumbnail img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: #e2e8f0;
+  object-fit: contain;
+}
+
+.video-anniversary-name,
+.video-anniversary-artist {
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.video-anniversary-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  margin-top: 4px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.video-anniversary-artist {
+  display: block;
+  color: #475569;
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.video-meta .video-anniversary-badge {
+  flex: none;
+  align-self: center;
+  padding: 0 5px;
+  border: 1px solid #e0b824;
+  border-radius: 4px;
+  background: #fff2ad;
+  color: #5b4303;
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+@media (max-width: 639px) {
+  .video-anniversary-group {
+    flex-basis: 100%;
+  }
+
+  .video-anniversary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 360px;
+  }
+}
+
 .static-video-fallback {
   display: block;
 }
