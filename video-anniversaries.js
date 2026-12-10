@@ -21,16 +21,16 @@
       if (years < 1 || !id || !['youtube', 'tiktok'].includes(platform)) continue;
 
       const key = `${platform}:${id}`;
-      const existing = posts.get(key);
-      const isSongStream = video._types.includes('歌枠');
-      if (!existing || video._startSeconds < existing.video._startSeconds) {
-        posts.set(key, { video, id, years, isSongStream: isSongStream || !!existing?.isSongStream });
-      } else if (isSongStream) {
-        existing.isSongStream = true;
-      }
+      if (!posts.has(key)) posts.set(key, { id, years, videos: [], isSongStream: false });
+      const post = posts.get(key);
+      post.videos.push(video);
+      if (video._types.includes('歌枠')) post.isSongStream = true;
     }
 
-    return [...posts.values()].sort((a, b) => a.years - b.years);
+    return [...posts.values()].sort((a, b) => a.years - b.years).map(post => {
+      post.videos.sort((a, b) => a._startSeconds - b._startSeconds);
+      return { ...post, video: post.videos[0] };
+    });
   }
 
   window.VideoAnniversaries = Object.freeze({ collect });

@@ -279,8 +279,8 @@ Tag colors use a shared visual hierarchy instead of group-specific colors:
 
 - The unfiltered top page groups posts by years since publication, in ascending order, under headings such as `公開から1年！`. A post matches only on the same calendar month and day in Japan, at least one year later. No matching posts means no showcase.
 - Group by platform and post ID, not track title. YouTube Shorts and TikTok are included; a YouTube and TikTok edition count separately. For a multi-row post, link to the earliest recorded start, and use the stream title for singing streams where available.
-- The full-width showcase scrolls with the page. Each anniversary year has its own row, with items wrapping as needed. Items put a common 4:3 thumbnail to the left of wrapping text, without cropping the image. Missing thumbnails use the platform label. The destination video card carries the anniversary badge.
-- Text search hides the showcase, not the matching destination badge. Include/exclude tags and sorting leave the showcase visible. Activating a showcase entry always uses normal playback without changing filters. If the destination card is visible, scroll to it and focus its play button.
+- The full-width showcase scrolls with the page, with its content aligned to the video cards. Each anniversary year has its own row, with items wrapping as needed. Items put a common 4:3 thumbnail to the left of wrapping text, without cropping the image. Missing thumbnails use the platform label. The destination video card carries the anniversary badge.
+- Text search hides the showcase, not the matching destination badge. Include/exclude tags and sorting leave the showcase visible. A visible target plays immediately; for a singing stream, choose the earliest visible song and put the badge on that card. If there is no visible target, confirm before clearing include/exclude tags. Keep the sort order, then play the post or the stream's first song. Declining or pressing Escape leaves filters and playback unchanged. Scroll to and focus the actual playback card.
 
 ### Number Inspection
 

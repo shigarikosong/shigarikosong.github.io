@@ -66,10 +66,55 @@ test('anniversary showcase groups every matching post and plays the earliest son
   assert.equal(showcase.hidden, false);
   assert.equal(cards().length, 6);
   assert.equal(document.querySelector(`[data-video-key="${secondId}__0"]`), null);
+  const dialog = document.getElementById('anniversaryPlaybackDialog');
+  const cancel = document.getElementById('cancelAnniversaryPlayback');
+  const confirm = document.getElementById('confirmAnniversaryPlayback');
+  window.FilterState.setState({ include: { platform: 'tiktok' }, sortOrder: 'asc' });
+  window.applyFilters({ scrollAfterUpdate: false });
+  const previousKey = window.nowPlayingKey;
   cards()[0].click();
-  assert.equal(window.nowPlayingKey, `${secondId}__0`);
-  assert.match(document.getElementById('nowPlayingFilteredOutNotice').textContent, /絞り込み条件/);
+  assert.equal(dialog.open, true);
+  assert.equal(document.activeElement, cancel);
+  assert.equal(window.nowPlayingKey, previousKey);
+  cancel.click();
+  assert.equal(dialog.open, false);
+  assert.equal(document.activeElement, cards()[0]);
+  assert.equal(window.nowPlayingKey, previousKey);
+  assert.equal(window.FilterState.isTagIncluded('platform', 'tiktok'), true);
   assert.equal(window.FilterState.isTagExcluded('role', 'VOCAL'), true);
+  cards()[0].click();
+  dialog.dispatchEvent(new window.Event('cancel', { cancelable: true }));
+  assert.equal(dialog.open, false);
+  assert.equal(window.nowPlayingKey, previousKey);
+  cards()[0].click();
+  confirm.click();
+  assert.equal(dialog.open, false);
+  assert.equal(window.nowPlayingKey, `${secondId}__0`);
+  assert.equal(document.activeElement, document.querySelector(`[data-video-key="${secondId}__0"] .video-card-play-button`));
+  assert.equal(window.FilterState.isTagIncluded('platform', 'tiktok'), false);
+  assert.equal(window.FilterState.isTagExcluded('role', 'VOCAL'), false);
+  assert.equal(window.FilterState.getState().sortOrder, 'asc');
+  assert.equal(document.getElementById('modalSortOrder').value, 'asc');
+});
+
+test('a filtered anniversary stream plays the earliest visible song without resetting tags', async t => {
+  const stream = { '公開月': '2025-09-09', '動画種別': '歌枠', waku_name: 'Anniversary stream' };
+  const app = await createAppFixture(t, [
+    videoRow(firstId, { ...stream, start: '10:00', '担当区分': 'VOCAL' }),
+    videoRow(firstId, { ...stream, start: '02:00', '担当区分': 'DANCE' }),
+    videoRow(firstId, { ...stream, start: '05:00', '担当区分': 'VOCAL' })
+  ]);
+  const { document, window } = app;
+  app.youtube.ready();
+  window.FilterState.setState({ include: { role: ['VOCAL'] } });
+  window.applyFilters({ scrollAfterUpdate: false });
+  document.querySelector('#videoAnniversaries button').click();
+  assert.equal(document.getElementById('anniversaryPlaybackDialog').open, false);
+  assert.equal(window.nowPlayingKey, `${firstId}__300`);
+  assert.equal(app.youtube.commands.at(-1).startSeconds, 300);
+  assert.equal(window.FilterState.isTagIncluded('role', 'VOCAL'), true);
+  assert.equal(document.querySelector(`[data-video-key="${firstId}__300"] .video-anniversary-badge`).textContent, '1周年');
+  assert.equal(document.querySelector(`[data-video-key="${firstId}__600"] .video-anniversary-badge`), null);
 });
 
 test('anniversaries use the date in Japan and skip year-zero and month-only publications', async t => {

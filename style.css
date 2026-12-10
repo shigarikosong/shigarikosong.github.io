@@ -35,7 +35,8 @@ body {
 }
 
 .video-anniversary-group {
-  max-width: 72rem;
+  /* Match the video list's 56rem width minus its horizontal padding. */
+  max-width: calc(56rem - 2rem);
   margin: 0 auto;
 }
 
@@ -369,7 +370,8 @@ body {
   pointer-events: none;
 }
 
-.filter-share-dialog {
+.filter-share-dialog,
+.anniversary-playback-dialog {
   width: min(440px, calc(100% - 32px));
   max-height: calc(100% - 32px);
   margin: auto;
@@ -381,13 +383,37 @@ body {
   overflow-y: auto;
 }
 
-.filter-share-dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+.filter-share-dialog::backdrop,
+.anniversary-playback-dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
 .filter-share-dialog h2 { margin: 0 0 12px; font-size: 1.125rem; font-weight: 600; }
 .filter-share-dialog p { margin: 0 0 16px; font-size: 0.875rem; }
 .filter-share-dialog label { display: block; margin-bottom: 4px; font-size: 0.875rem; }
 .filter-share-dialog input { width: 100%; min-width: 0; padding: 8px; border: 1px solid #9ca3af; border-radius: 4px; font-size: 16px; }
 .filter-share-dialog-actions { display: flex; justify-content: flex-end; margin-top: 16px; }
 .filter-share-dialog-actions button { padding: 8px 16px; border-radius: 6px; }
+
+.anniversary-playback-dialog {
+  width: min(360px, calc(100% - 32px));
+}
+
+.anniversary-playback-dialog h2 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.anniversary-playback-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.anniversary-playback-actions button {
+  min-width: 72px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 6px;
+}
 
 .video-card-content {
   min-width: 0;

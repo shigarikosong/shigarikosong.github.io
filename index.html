@@ -58,7 +58,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./tailwind.generated.css?v=4">
-  <link rel="stylesheet" href="./style.css?v=81">
+  <link rel="stylesheet" href="./style.css?v=83">
   <script src="https://www.youtube.com/iframe_api"></script>
 </head>
 <body style="background-color: #FFE36C;" class="text-gray-800">
@@ -165,6 +165,14 @@
   <input id="filterShareUrlInput" type="text" readonly spellcheck="false" autocomplete="off">
   <div class="filter-share-dialog-actions">
     <button id="closeFilterShareDialog" type="button" class="neutral-toolbar-button">閉じる</button>
+  </div>
+</dialog>
+
+<dialog id="anniversaryPlaybackDialog" class="anniversary-playback-dialog" aria-labelledby="anniversaryPlaybackTitle">
+  <h2 id="anniversaryPlaybackTitle">絞り込み条件を解除して再生しますか？</h2>
+  <div class="anniversary-playback-actions">
+    <button id="confirmAnniversaryPlayback" type="button" class="neutral-toolbar-button">はい</button>
+    <button id="cancelAnniversaryPlayback" type="button" class="neutral-toolbar-button" autofocus>いいえ</button>
   </div>
 </dialog>
 
@@ -889,8 +897,8 @@ YouTube / TikTok の動画を掲載しています。
   <script src="./player-size-policy.js?v=2"></script>
   <script src="./filter-share-url.js?v=1"></script>
   <script src="./filter-share.js?v=1"></script>
-  <script src="./video-anniversaries.js?v=1"></script>
-  <script src="./script.js?v=117"></script>
+  <script src="./video-anniversaries.js?v=2"></script>
+  <script src="./script.js?v=118"></script>
   <script src="./mobile-filter-modal.js?v=33"></script>
   <script src="./desktop-filter-panel.js?v=32"></script>
   <script src="./ui-polish.js?v=36"></script>
