@@ -20,6 +20,150 @@ body {
 }
 
 /* ===== Video list ===== */
+.video-anniversaries {
+  padding: 14px 1rem;
+  background: #dfebfa;
+  border-block: 1px solid #bfcee0;
+}
+
+.video-anniversaries[hidden] {
+  display: none;
+}
+
+.video-anniversaries:not([hidden]) + #videoList {
+  padding-top: 16px;
+}
+
+.video-anniversary-group {
+  /* Match the video list's 56rem width minus its horizontal padding. */
+  max-width: calc(56rem - 2rem);
+  margin: 0 auto;
+}
+
+.video-anniversary-group + .video-anniversary-group {
+  margin-top: 12px;
+}
+
+.video-anniversary-group h2 {
+  margin: 0 0 6px;
+  color: #1e3a69;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.video-anniversary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid #b8cbe1;
+}
+
+.video-anniversary-grid li {
+  min-width: 0;
+  border-bottom: 1px solid #b8cbe1;
+}
+
+.video-anniversary-button {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  padding: 7px 8px;
+  background: transparent;
+  color: #1e3a69;
+  text-align: left;
+}
+
+.video-anniversary-button:hover {
+  background: #edf4fc;
+}
+
+.video-anniversary-button:focus-visible {
+  outline: 2px solid #1d4ed8;
+  outline-offset: -2px;
+}
+
+.video-anniversary-thumbnail {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #e2e8f0;
+}
+
+.video-anniversary-placeholder {
+  color: #475569;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.video-anniversary-thumbnail img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: #e2e8f0;
+  object-fit: contain;
+}
+
+.video-anniversary-name,
+.video-anniversary-artist {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.video-anniversary-name {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.video-anniversary-artist {
+  margin-top: 2px;
+  color: #475569;
+  font-size: 0.75rem;
+}
+
+.video-meta .video-anniversary-badge {
+  flex: none;
+  align-self: center;
+  padding: 0 5px;
+  border: 1px solid #e0b824;
+  border-radius: 4px;
+  background: #fff2ad;
+  color: #5b4303;
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+@media (min-width: 960px) {
+  .video-anniversary-grid li:not(:nth-child(3n + 1)) {
+    border-left: 1px solid #b8cbe1;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 959px) {
+  .video-anniversary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .video-anniversary-grid li:nth-child(even) {
+    border-left: 1px solid #b8cbe1;
+  }
+}
+
+@media (max-width: 639px) {
+  .video-anniversary-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .video-anniversary-button {
+    grid-template-columns: 76px minmax(0, 1fr);
+  }
+}
+
 .static-video-fallback {
   display: block;
 }
@@ -226,7 +370,8 @@ body {
   pointer-events: none;
 }
 
-.filter-share-dialog {
+.filter-share-dialog,
+.anniversary-playback-dialog {
   width: min(440px, calc(100% - 32px));
   max-height: calc(100% - 32px);
   margin: auto;
@@ -238,13 +383,37 @@ body {
   overflow-y: auto;
 }
 
-.filter-share-dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+.filter-share-dialog::backdrop,
+.anniversary-playback-dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
 .filter-share-dialog h2 { margin: 0 0 12px; font-size: 1.125rem; font-weight: 600; }
 .filter-share-dialog p { margin: 0 0 16px; font-size: 0.875rem; }
 .filter-share-dialog label { display: block; margin-bottom: 4px; font-size: 0.875rem; }
 .filter-share-dialog input { width: 100%; min-width: 0; padding: 8px; border: 1px solid #9ca3af; border-radius: 4px; font-size: 16px; }
 .filter-share-dialog-actions { display: flex; justify-content: flex-end; margin-top: 16px; }
 .filter-share-dialog-actions button { padding: 8px 16px; border-radius: 6px; }
+
+.anniversary-playback-dialog {
+  width: min(360px, calc(100% - 32px));
+}
+
+.anniversary-playback-dialog h2 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.anniversary-playback-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.anniversary-playback-actions button {
+  min-width: 72px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 6px;
+}
 
 .video-card-content {
   min-width: 0;
@@ -860,7 +1029,8 @@ body.site-info-modal-open {
   overflow: hidden;
 }
 
-section {
+#filterSection,
+.static-video-fallback {
   position: sticky;
   top: 0;
   z-index: 20;

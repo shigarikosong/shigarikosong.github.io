@@ -8,6 +8,142 @@ const secondId = 'bbbbbbbbbbb';
 const thirdId = 'ccccccccccc';
 const tiktokId = '7123456789012345678';
 
+test('anniversary showcase groups every matching post and plays the earliest song in a stream', async t => {
+  const tiktokUrl = `https://www.tiktok.com/@riko14218/video/${tiktokId}`;
+  const fromLastYear = { '公開月': '2025-09-09' };
+  const fromTwoYearsAgo = { '公開月': '2024-09-09' };
+  const stream = { ...fromTwoYearsAgo, '動画種別': '歌枠', waku_name: 'Anniversary stream' };
+  const app = await createAppFixture(t, [
+    videoRow(firstId, { ...stream, start: '10:00' }),
+    videoRow(firstId, { ...stream, start: '02:00' }),
+    videoRow(secondId, { ...fromLastYear, Shorts: 'TRUE', '担当区分': 'VOCAL' }),
+    videoRow(tiktokUrl, { ...fromLastYear, platform: 'TikTok', title: secondId }),
+    videoRow(thirdId, fromLastYear),
+    videoRow('ddddddddddd', fromLastYear),
+    videoRow('eeeeeeeeeee', fromTwoYearsAgo),
+    videoRow('fffffffffff', { '公開月': '2026-09-09' }),
+    videoRow('ggggggggggg', { '公開月': '2025-09-10' })
+  ]);
+  const { document, window } = app;
+  const showcase = document.getElementById('videoAnniversaries');
+  const cards = () => [...showcase.querySelectorAll('button')];
+  assert.equal(showcase.hidden, false);
+  assert.deepEqual([...showcase.querySelectorAll('h2')].map(heading => heading.textContent),
+    ['公開から1年！', '公開から2年！']);
+  assert.equal(cards().length, 6);
+  assert.equal(showcase.querySelector('img').src, `https://i.ytimg.com/vi/${secondId}/mqdefault.jpg`);
+  const tiktok = cards().find(button => button.querySelector('.video-anniversary-placeholder').textContent === 'TikTok');
+  assert.ok(tiktok);
+  assert.equal(tiktok.querySelector('img'), null);
+  const streamButton = cards().find(button => button.textContent.includes('Anniversary stream'));
+  assert.equal(streamButton.getAttribute('aria-label'), 'Anniversary streamを再生');
+  const firstSong = document.querySelector(`[data-video-key="${firstId}__120"]`);
+  const laterSong = document.querySelector(`[data-video-key="${firstId}__600"]`);
+  assert.equal(firstSong.querySelector('.video-anniversary-badge').textContent, '2周年');
+  assert.equal(laterSong.querySelector('.video-anniversary-badge'), null);
+  assert.equal(document.querySelectorAll('.video-anniversary-badge').length, 6);
+
+  app.youtube.ready();
+  streamButton.click();
+  assert.equal(window.nowPlayingKey, `${firstId}__120`);
+  assert.equal(app.youtube.commands.at(-1).startSeconds, 120);
+  assert.equal(document.activeElement, firstSong.querySelector('.video-card-play-button'));
+  tiktok.click();
+  assert.equal(window.nowPlayingKey, `${tiktokUrl}__0`);
+  assert.match(document.querySelector('.tiktok-player-iframe').src, new RegExp(tiktokId));
+
+  window.applySearchQuery(secondId, { scrollAfterUpdate: false });
+  assert.equal(showcase.hidden, true);
+  assert.equal(document.querySelectorAll('.video-anniversary-badge').length, 2);
+  window.applySearchQuery('', { scrollAfterUpdate: false });
+  assert.equal(showcase.hidden, false);
+  window.FilterState.setState({ include: { role: ['VOCAL'] } });
+  window.applyFilters({ scrollAfterUpdate: false });
+  assert.equal(showcase.hidden, false);
+  assert.match(document.getElementById('activeTagChipsInner').textContent, /VOCAL/);
+  window.FilterState.setTagState('role', 'VOCAL', 'exclude');
+  window.applyFilters({ scrollAfterUpdate: false });
+  assert.equal(showcase.hidden, false);
+  assert.equal(cards().length, 6);
+  assert.equal(document.querySelector(`[data-video-key="${secondId}__0"]`), null);
+  const dialog = document.getElementById('anniversaryPlaybackDialog');
+  const cancel = document.getElementById('cancelAnniversaryPlayback');
+  const confirm = document.getElementById('confirmAnniversaryPlayback');
+  window.FilterState.setState({ include: { platform: 'tiktok' }, sortOrder: 'asc' });
+  window.applyFilters({ scrollAfterUpdate: false });
+  const previousKey = window.nowPlayingKey;
+  cards()[0].click();
+  assert.equal(dialog.open, true);
+  assert.equal(document.activeElement, cancel);
+  assert.equal(window.nowPlayingKey, previousKey);
+  cancel.click();
+  assert.equal(dialog.open, false);
+  assert.equal(document.activeElement, cards()[0]);
+  assert.equal(window.nowPlayingKey, previousKey);
+  assert.equal(window.FilterState.isTagIncluded('platform', 'tiktok'), true);
+  assert.equal(window.FilterState.isTagExcluded('role', 'VOCAL'), true);
+  cards()[0].click();
+  dialog.dispatchEvent(new window.Event('cancel', { cancelable: true }));
+  assert.equal(dialog.open, false);
+  assert.equal(window.nowPlayingKey, previousKey);
+  cards()[0].click();
+  confirm.click();
+  assert.equal(dialog.open, false);
+  assert.equal(window.nowPlayingKey, `${secondId}__0`);
+  assert.equal(document.activeElement, document.querySelector(`[data-video-key="${secondId}__0"] .video-card-play-button`));
+  assert.equal(window.FilterState.isTagIncluded('platform', 'tiktok'), false);
+  assert.equal(window.FilterState.isTagExcluded('role', 'VOCAL'), false);
+  assert.equal(window.FilterState.getState().sortOrder, 'asc');
+  assert.equal(document.getElementById('modalSortOrder').value, 'asc');
+});
+
+test('a filtered anniversary stream plays the earliest visible song without resetting tags', async t => {
+  const stream = { '公開月': '2025-09-09', '動画種別': '歌枠', waku_name: 'Anniversary stream' };
+  const app = await createAppFixture(t, [
+    videoRow(firstId, { ...stream, start: '10:00', '担当区分': 'VOCAL' }),
+    videoRow(firstId, { ...stream, start: '02:00', '担当区分': 'DANCE' }),
+    videoRow(firstId, { ...stream, start: '05:00', '担当区分': 'VOCAL' })
+  ]);
+  const { document, window } = app;
+  app.youtube.ready();
+  window.FilterState.setState({ include: { role: ['VOCAL'] } });
+  window.applyFilters({ scrollAfterUpdate: false });
+  document.querySelector('#videoAnniversaries button').click();
+  assert.equal(document.getElementById('anniversaryPlaybackDialog').open, false);
+  assert.equal(window.nowPlayingKey, `${firstId}__300`);
+  assert.equal(app.youtube.commands.at(-1).startSeconds, 300);
+  assert.equal(window.FilterState.isTagIncluded('role', 'VOCAL'), true);
+  assert.equal(document.querySelector(`[data-video-key="${firstId}__300"] .video-anniversary-badge`).textContent, '1周年');
+  assert.equal(document.querySelector(`[data-video-key="${firstId}__600"] .video-anniversary-badge`), null);
+});
+
+test('anniversaries use the date in Japan and skip year-zero and month-only publications', async t => {
+  const app = await createAppFixture(t, [
+    videoRow(firstId, { '公開月': '2025-09-10' }),
+    videoRow(secondId, { '公開月': '2026-09-10' }),
+    videoRow(thirdId, { '公開月': '2025-09' })
+  ]);
+  const { window, document } = app;
+  const collect = date => window.VideoAnniversaries.collect(window.allVideos, new Date(date));
+  assert.equal(document.getElementById('videoAnniversaries').hidden, true);
+  assert.equal(collect('2026-09-09T14:59:00Z').length, 0);
+  const match = collect('2026-09-09T15:00:00Z');
+  assert.equal(match.length, 1);
+  assert.equal(match[0].video.videoId, firstId);
+  assert.equal(match[0].years, 1);
+});
+
+test('only the Cloudflare preview accepts an anniversary date override', async t => {
+  const rows = [videoRow(firstId, { '公開月': '2025-12-24' })];
+  for (const [host, hidden] of [
+    ['branch.shigarikosong-github-io.pages.dev', false],
+    ['shigarikosong.github.io', true]
+  ]) {
+    const app = await createAppFixture(t, rows, { url: `https://${host}/?anniversaryDate=2026-12-24` });
+    assert.equal(app.document.getElementById('videoAnniversaries').hidden, hidden);
+  }
+});
+
 for (const mobile of [false, true]) {
   test(`${mobile ? 'mobile' : 'desktop'} search applies immediately without repeating on change`, async t => {
     const app = await createAppFixture(t, [

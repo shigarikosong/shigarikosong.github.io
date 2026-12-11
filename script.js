@@ -1464,6 +1464,7 @@ async function loadVideoData() {
     });
 
     allVideos = window.VideoNormalizer.normalizeVideos(data);
+    renderVideoAnniversaries();
     populateFilters(allVideos);
     initializeFilterControls();
     const invalidSharedUrl = window.FilterShare.restoreInitialState();
@@ -2681,6 +2682,7 @@ window.requestSettledFilterScroll = requestSettledFilterScroll;
         const visibleVideos = getVisibleFilteredVideos(filtered);
 
         currentFilteredVideos = visibleVideos;
+        updateVideoAnniversaryTargets(visibleVideos, searchQuery);
         updatePlaybackQueueRefreshButton();
         renderVideoList(visibleVideos, { reuseUnchanged: true });
         renderActiveTagChips();
@@ -2695,6 +2697,160 @@ window.requestSettledFilterScroll = requestSettledFilterScroll;
 
 
 // ===== 動画一覧の描画 =====
+const videoAnniversaryYears = new Map();
+const visibleVideoAnniversaryTargets = new Map();
+const anniversaryPlaybackDialog = document.getElementById('anniversaryPlaybackDialog');
+let videoAnniversaryEntries = [];
+let pendingAnniversaryPlayback = null;
+
+function getVideoAnniversaryDate() {
+  const previewHost = 'shigarikosong-github-io.pages.dev';
+  const { hostname, search } = window.location;
+  if (hostname === previewHost || hostname.endsWith(`.${previewHost}`)) {
+    const date = new URLSearchParams(search).get('anniversaryDate');
+    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      const previewDate = new Date(`${date}T00:00:00Z`);
+      if (Number.isFinite(previewDate.getTime()) && previewDate.toISOString().startsWith(date)) return previewDate;
+    }
+  }
+  return new Date(Date.now());
+}
+
+function renderVideoAnniversaries() {
+  const section = document.getElementById('videoAnniversaries');
+  videoAnniversaryEntries = window.VideoAnniversaries.collect(allVideos, getVideoAnniversaryDate());
+  const groups = new Map();
+  section.replaceChildren();
+
+  for (const entry of videoAnniversaryEntries) {
+    const { years } = entry;
+    if (!groups.has(years)) groups.set(years, []);
+    groups.get(years).push(entry);
+  }
+
+  for (const [years, posts] of groups) {
+    const group = document.createElement('section');
+    group.className = 'video-anniversary-group';
+    const heading = document.createElement('h2');
+    heading.id = `video-anniversary-${years}`;
+    heading.textContent = `公開から${years}年！`;
+    group.setAttribute('aria-labelledby', heading.id);
+    const list = document.createElement('ul');
+    list.className = 'video-anniversary-grid';
+    for (const entry of posts) {
+      const item = document.createElement('li');
+      item.appendChild(createVideoAnniversaryButton(entry));
+      list.appendChild(item);
+    }
+    group.append(heading, list);
+    section.appendChild(group);
+  }
+}
+
+function updateVideoAnniversaryTargets(visibleVideos, searchQuery) {
+  videoAnniversaryYears.clear();
+  visibleVideoAnniversaryTargets.clear();
+  document.getElementById('videoAnniversaries').hidden = !videoAnniversaryEntries.length || Boolean(searchQuery.trim());
+  if (!videoAnniversaryEntries.length) return;
+
+  const visible = new Set(visibleVideos);
+  for (const entry of videoAnniversaryEntries) {
+    const video = entry.isSongStream ? entry.videos.find(candidate => visible.has(candidate))
+      : (visible.has(entry.video) ? entry.video : null);
+    if (!video) continue;
+    visibleVideoAnniversaryTargets.set(entry, video);
+    videoAnniversaryYears.set(getVideoKey(video), entry.years);
+  }
+}
+
+function playVisibleAnniversaryVideo(video) {
+  const card = findVideoListItemByKey(getVideoKey(video));
+  if (!card) return;
+  loadVideo(video, card);
+  window.FocusUtils.focus(card.querySelector('.video-card-play-button'));
+}
+
+function closeAnniversaryPlaybackDialog(confirm = false) {
+  if (!pendingAnniversaryPlayback) return;
+  const { entry, opener } = pendingAnniversaryPlayback;
+  pendingAnniversaryPlayback = null;
+  if (anniversaryPlaybackDialog.open) anniversaryPlaybackDialog.close();
+  if (!confirm) {
+    window.FocusUtils.focus(opener);
+    return;
+  }
+
+  const visibleVideo = visibleVideoAnniversaryTargets.get(entry);
+  if (visibleVideo) {
+    playVisibleAnniversaryVideo(visibleVideo);
+    return;
+  }
+  window.FilterState.resetState({ resetSearch: false, resetSort: false });
+  syncFilterControlsAfterListTagClick();
+  applyFilters({ scrollAfterUpdate: false });
+  playVisibleAnniversaryVideo(visibleVideoAnniversaryTargets.get(entry) || entry.video);
+}
+
+document.getElementById('confirmAnniversaryPlayback').addEventListener('click', () => closeAnniversaryPlaybackDialog(true));
+document.getElementById('cancelAnniversaryPlayback').addEventListener('click', () => closeAnniversaryPlaybackDialog());
+anniversaryPlaybackDialog.addEventListener('cancel', event => {
+  event.preventDefault();
+  closeAnniversaryPlaybackDialog();
+});
+anniversaryPlaybackDialog.addEventListener('close', () => {
+  if (!anniversaryPlaybackDialog.open) closeAnniversaryPlaybackDialog();
+});
+anniversaryPlaybackDialog.addEventListener('keydown', event => window.FocusUtils.containTab(event, anniversaryPlaybackDialog));
+
+function createVideoAnniversaryButton(entry) {
+  const { video, id, isSongStream } = entry;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'video-anniversary-button';
+  const title = (isSongStream && String(video.waku_name || '').trim()) || video.title;
+  const artist = isSongStream ? '' : video.artist;
+  button.setAttribute('aria-label', `${[title, artist].filter(Boolean).join(' / ')}を再生`);
+  const thumbnail = document.createElement('span');
+  thumbnail.className = 'video-anniversary-thumbnail';
+  const placeholder = document.createElement('span');
+  placeholder.className = 'video-anniversary-placeholder';
+  placeholder.setAttribute('aria-hidden', 'true');
+  placeholder.textContent = window.TAG_CONFIG.getPlatformLabel(video._platform);
+  thumbnail.appendChild(placeholder);
+  if (video._platform === 'youtube' && /^[\w-]{11}$/.test(id)) {
+    const image = document.createElement('img');
+    image.alt = '';
+    image.loading = 'lazy';
+    image.decoding = 'async';
+    image.addEventListener('error', () => image.remove(), { once: true });
+    image.src = `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
+    thumbnail.appendChild(image);
+  }
+  const name = document.createElement('span');
+  name.className = 'video-anniversary-name';
+  name.textContent = title;
+  const label = document.createElement('span');
+  label.appendChild(name);
+  if (artist) {
+    const subtitle = document.createElement('span');
+    subtitle.className = 'video-anniversary-artist';
+    subtitle.textContent = artist;
+    label.appendChild(subtitle);
+  }
+  button.append(thumbnail, label);
+  button.addEventListener('click', () => {
+    const visibleVideo = visibleVideoAnniversaryTargets.get(entry);
+    if (visibleVideo) {
+      playVisibleAnniversaryVideo(visibleVideo);
+    } else if (!anniversaryPlaybackDialog.open) {
+      pendingAnniversaryPlayback = { entry, opener: button };
+      anniversaryPlaybackDialog.showModal();
+      window.FocusUtils.focus(document.getElementById('cancelAnniversaryPlayback'));
+    }
+  });
+  return button;
+}
+
 function updateResultCounts(totalCount, visibleCount) {
   ['mobile', 'desktop', 'modal'].forEach(prefix => {
     const total = document.getElementById(`${prefix}ResultTotal`);
@@ -2962,6 +3118,14 @@ function createVideoCardMetaRow(video) {
     span.textContent = text;
     metaRow.appendChild(span);
   });
+
+  const years = videoAnniversaryYears.get(getVideoKey(video));
+  if (years) {
+    const badge = document.createElement('span');
+    badge.className = 'video-anniversary-badge';
+    badge.textContent = `${years}周年`;
+    metaRow.appendChild(badge);
+  }
 
   const wakuName = String(video["waku_name"] || '').trim();
   if (wakuName) {
