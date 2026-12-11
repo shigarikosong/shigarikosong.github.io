@@ -64,7 +64,7 @@
     }
 
     .back-to-top-button.is-player-visible {
-      bottom: calc(var(--back-to-top-player-offset, 120px) + 10px);
+      bottom: calc(var(--back-to-top-player-offset, 120px) + 10px + var(--floating-player-clearance, 0px));
     }
 
     .back-to-top-button.has-now-playing-companion {
@@ -72,7 +72,7 @@
     }
 
     .back-to-top-button.is-player-visible.has-now-playing-companion {
-      bottom: calc(var(--back-to-top-player-offset, 120px) + 64px);
+      bottom: calc(var(--back-to-top-player-offset, 120px) + 64px + var(--floating-player-clearance, 0px));
     }
 
     .back-to-top-button.now-playing-floating-button {
@@ -80,7 +80,7 @@
     }
 
     .back-to-top-button.now-playing-floating-button.is-player-visible {
-      bottom: calc(var(--back-to-top-player-offset, 120px) + 10px);
+      bottom: calc(var(--back-to-top-player-offset, 120px) + 10px + var(--floating-player-clearance, 0px));
     }
 
     @media (max-width: 639px) {

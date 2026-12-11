@@ -1432,6 +1432,7 @@ body.player-visible #desktopFilterPanel {
 
 .is-playback-queue-open #backToTopButton,
 .is-playback-queue-open #nowPlayingFloatingButton,
+.is-playback-queue-open #fixedPlayer .player-window-notifications,
 .is-playback-queue-open #fixedPlayer .end-countdown-controls,
 .is-playback-queue-open #fixedPlayer .full-version-prompt-controls {
   display: none;
@@ -1586,8 +1587,9 @@ body.player-visible #desktopFilterPanel {
   display: flex;
   align-items: center;
   gap: 6px;
+  flex: 0 0 auto;
   min-width: 0;
-  max-width: min(68vw, 360px);
+  max-width: 100%;
 }
 
 .end-countdown-controls.hidden,
@@ -1599,23 +1601,32 @@ body.player-visible #desktopFilterPanel {
   flex-wrap: wrap;
 }
 
-.player-window-actions.is-compact-layout .end-countdown-controls:not(.hidden),
-.player-window-actions.is-compact-layout .full-version-prompt-controls:not(.hidden) {
-  flex: 1 0 100%;
-  width: 100%;
+.player-window-actions > .player-window-notifications {
+  display: flex;
+  flex: 0 0 100%;
+  flex-wrap: wrap;
+  gap: 4px 6px;
   max-width: 100%;
   justify-content: flex-end;
+  pointer-events: none;
+}
+
+.player-window-notifications:not(:has(> :not(.hidden))) {
+  display: none;
+}
+
+.player-window-notifications button {
+  pointer-events: auto;
 }
 
 .player-window-actions.is-compact-layout .end-countdown-controls:not(.hidden) {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, auto));
   gap: 4px;
 }
 
 .player-window-actions.is-compact-layout .end-countdown-next,
-.player-window-actions.is-compact-layout .end-countdown-keep,
-.player-window-actions.is-compact-layout .full-version-prompt-button {
+.player-window-actions.is-compact-layout .end-countdown-keep {
   width: 100%;
   max-width: 100%;
   min-height: 30px;
@@ -1631,7 +1642,6 @@ body.player-visible #desktopFilterPanel {
 }
 
 .player-window-actions.is-compact-layout .end-countdown-time {
-  min-width: 0;
   font-size: 12px;
   text-align: center;
 }
@@ -1666,8 +1676,9 @@ body.player-visible #desktopFilterPanel {
 }
 
 .full-version-prompt-button {
+  display: block;
   min-height: 28px;
-  max-width: min(44vw, 220px);
+  max-width: min(100%, 220px);
   padding: 0 12px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1692,7 +1703,6 @@ body.player-visible #desktopFilterPanel {
   .end-countdown-controls,
   .full-version-prompt-controls {
     gap: 4px;
-    max-width: calc(100vw - 96px);
   }
 
   .end-countdown-next {
@@ -1713,7 +1723,6 @@ body.player-visible #desktopFilterPanel {
   .end-countdown-keep,
   .full-version-prompt-button {
     min-height: 30px;
-    max-width: calc(100vw - 132px);
     padding: 0 8px;
   }
 }

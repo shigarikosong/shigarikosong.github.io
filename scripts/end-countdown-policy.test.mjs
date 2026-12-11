@@ -56,12 +56,29 @@ test('seeking back before end clears grace and restores the normal countdown', (
 
 test('resetting state forgets the previous video while same-video monitoring may preserve grace', () => {
   const policy = createPolicy();
-  assert.deepEqual(toPlain(policy.createState()), { previousTime: null, graceStartedAt: null });
+  assert.deepEqual(toPlain(policy.createState()), { previousTime: null, graceStartedAt: null, pausedAt: null });
   const state = policy.createState(1000);
   const update = policy.evaluate(state, { currentTime: 30, endSeconds: 20, now: 10000 });
   assert.equal(update.remainingSeconds, 1);
   const nextVideo = policy.evaluate(policy.createState(), { currentTime: 30, endSeconds: 20, now: 10000 });
   assert.equal(nextVideo.remainingSeconds, 10);
+});
+
+test('grace counts only unpaused time and a seek during pause is evaluated on resume', () => {
+  const policy = createPolicy();
+  const sample = (state, currentTime, now) => policy.evaluate(state, { currentTime, endSeconds: 20, now });
+  const initial = sample(policy.createState(), 10, 0).state;
+  const grace = sample(initial, 30, 2000);
+  assert.equal(grace.remainingSeconds, 10);
+  const paused = policy.setPaused(grace.state, true, 4000);
+  assert.equal(policy.setPaused(paused, true, 6000), paused);
+  assert.equal(sample(paused, 30, 24000), null);
+  const resumed = policy.setPaused(paused, false, 24000);
+  assert.equal(sample(resumed, 30, 24000).remainingSeconds, 8);
+  assert.equal(sample(resumed, 30, 32000).advance, true);
+  const pausedBeforeEnd = policy.setPaused(initial, true, 3000);
+  assert.equal(sample(pausedBeforeEnd, 30, 9000), null);
+  assert.equal(sample(policy.setPaused(pausedBeforeEnd, false, 9000), 30, 9000).remainingSeconds, 10);
 });
 
 test('invalid time samples produce no update and do not mutate the last valid state', () => {

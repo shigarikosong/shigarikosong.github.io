@@ -3,6 +3,21 @@ import test from 'node:test';
 
 import { loadBrowserScript, toPlain } from './browser-script-test-utils.mjs';
 
+test('player notifications only lift the floating button stack when it overlaps', () => {
+  const { ScrollUtils } = loadBrowserScript('scroll-utils.js');
+  const buttons = [
+    { left: 340, right: 374, bottom: 80, height: 34 },
+    { left: 340, right: 374, bottom: 134, height: 34 }
+  ];
+  assert.equal(ScrollUtils.getFloatingPlayerClearance(buttons, [
+    { left: 100, right: 320, top: 470, bottom: 510 }
+  ], 600), 0);
+  assert.equal(ScrollUtils.getFloatingPlayerClearance(buttons, [
+    { left: 340, right: 380, top: 448, bottom: 472 },
+    { left: 340, right: 380, top: 402, bottom: 432 }
+  ], 600), 126);
+});
+
 function createClassList(initialClasses = []) {
   const classes = new Set(initialClasses);
   return {
