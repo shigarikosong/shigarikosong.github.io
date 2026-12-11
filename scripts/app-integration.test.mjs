@@ -651,6 +651,91 @@ test('end countdown advances once and closing stops all playback monitors', asyn
   assert.equal(app.window.nowPlayingKey, null);
 });
 
+test('the version prompt coexists with countdown and switching versions cancels the old timer', async t => {
+  const app = await createAppFixture(t, [
+    videoRow(firstId, { end: 20, full_number: '2', full_button_text: 'Live ver. を再生' }),
+    videoRow(secondId, { number: '2' }),
+    videoRow(thirdId)
+  ], { storage: { playerRepeatMode: 'all' } });
+  const { document, window } = app;
+  app.youtube.ready();
+  app.play(`${firstId}__0`);
+  app.sampleTime(12);
+  const notifications = document.querySelector('.player-window-notifications');
+  const shown = () => [...notifications.children].filter(element => !element.classList.contains('hidden'));
+  assert.deepEqual(shown().map(element => element.id), ['fullVersionPromptControls', 'endCountdownControls']);
+  assert.equal(document.getElementById('fullVersionPromptButton').textContent, 'Live ver. を再生');
+  document.getElementById('fullVersionPromptButton').click();
+  app.sampleTime(21, 11000);
+  assert.equal(window.nowPlayingKey, `${secondId}__0`);
+  assert.equal(shown().length, 0);
+  app.sampleTime(0);
+  app.play(`${firstId}__0`);
+  app.sampleTime(12);
+  document.getElementById('endCountdownKeepBtn').click();
+  assert.deepEqual(shown().map(element => element.id), ['fullVersionPromptControls']);
+  app.sampleTime(21);
+  assert.equal(window.nowPlayingKey, `${firstId}__0`);
+});
+
+test('the normal end countdown stays visible and frozen during YouTube pause', async t => {
+  const app = await createAppFixture(t, [videoRow(firstId, { end: 20 }), videoRow(secondId)], {
+    storage: { playerRepeatMode: 'all' }
+  });
+  const { document, window } = app;
+  const { PLAYING, PAUSED } = window.YT.PlayerState;
+  const remaining = () => document.getElementById('endCountdownTime').textContent;
+  app.youtube.ready();
+  app.play(`${firstId}__0`);
+  app.youtube.emitState(PLAYING);
+  app.sampleTime(12);
+  assert.equal(remaining(), '8秒');
+  app.youtube.emitState(PAUSED);
+  app.sampleTime(12, 15000);
+  assert.equal(remaining(), '8秒');
+  assert.equal(document.getElementById('endCountdownControls').classList.contains('hidden'), false);
+  assert.equal(window.nowPlayingKey, `${firstId}__0`);
+  app.youtube.emitState(PLAYING);
+  app.sampleTime(13, 1000);
+  assert.equal(remaining(), '7秒');
+  app.sampleTime(19, 6000);
+  app.sampleTime(20, 1000);
+  assert.equal(window.nowPlayingKey, `${secondId}__0`);
+});
+
+test('YouTube pause and buffering freeze the seek countdown without resetting the grace', async t => {
+  const app = await createAppFixture(t, [videoRow(firstId, { end: 20 }), videoRow(secondId)], {
+    storage: { playerRepeatMode: 'all' }
+  });
+  const { document, window } = app;
+  const { PLAYING, BUFFERING, PAUSED } = window.YT.PlayerState;
+  const remaining = () => document.getElementById('endCountdownTime').textContent;
+  app.youtube.ready();
+  app.play(`${firstId}__0`);
+  app.youtube.emitState(PLAYING);
+  app.sampleTime(30);
+  assert.equal(remaining(), '10秒');
+  app.sampleTime(32, 2000);
+  assert.equal(remaining(), '8秒');
+  document.getElementById('playPauseBtn').click();
+  app.youtube.emitState(PAUSED);
+  app.sampleTime(32, 18000);
+  assert.equal(remaining(), '8秒');
+  assert.equal(window.nowPlayingKey, `${firstId}__0`);
+  app.youtube.emitState(BUFFERING);
+  app.sampleTime(32, 2000);
+  assert.equal(remaining(), '8秒');
+  app.youtube.emitState(PLAYING);
+  app.sampleTime(39, 7000);
+  assert.equal(remaining(), '1秒');
+  app.youtube.emitState(PAUSED);
+  app.sampleTime(39, 5000);
+  assert.equal(remaining(), '1秒');
+  app.youtube.emitState(PLAYING);
+  app.sampleTime(40, 1000);
+  assert.equal(window.nowPlayingKey, `${secondId}__0`);
+});
+
 test('stale time after switching rows starts a grace period and seeking back resets it', async t => {
   const app = await createAppFixture(t, [videoRow(firstId, { end: 50 }), videoRow(firstId, { start: 10, end: 20 })], {
     storage: { playerRepeatMode: 'all' }

@@ -56,7 +56,8 @@
     }
 
     #fixedPlayer.is-collapsed .player-window-actions {
-      top: -36px;
+      top: auto;
+      bottom: 4px;
       right: 0;
       left: auto;
       width: max-content;
@@ -389,7 +390,7 @@
   const windowChrome = document.createElement("div");
   windowChrome.className = "player-window-chrome";
   windowChrome.append(collapseButton, closeButton);
-  actions.append(windowChrome);
+  actions.prepend(windowChrome);
 
   if (playerFrameWrapper) {
     playerFrameWrapper.classList.remove("shadow-lg");

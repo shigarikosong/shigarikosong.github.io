@@ -217,6 +217,8 @@ These should all be treated as seconds when playback starts or when end-based co
 
 When a YouTube video has a valid `end`, repeat mode is `all`, and less than 10 seconds remain, the fixed player can show a countdown near the player window controls. Clicking the countdown advances immediately. Clicking `このまま再生` disables only that video's end-based auto-advance; repeat mode itself remains unchanged, and normal video-end handling still applies.
 
+Pause and buffering freeze both the normal countdown and the overrun grace without hiding the displayed value. Resume from the same point when playback resumes, excluding the frozen time from grace. A seek made while paused is evaluated on resume.
+
 If playback jumps past `end`, such as by a manual seek, do not advance immediately. Show a 10-second grace countdown, then advance when that countdown reaches `0秒`.
 
 If the first time sample for a newly loaded row is already past `end`, also use the grace countdown. The YouTube API can briefly expose the previous video's time during a load transition, so an unconfirmed first sample must never skip the new row immediately.
@@ -257,7 +259,7 @@ For YouTube, show the prompt when 10 seconds remain. Prefer the current video's 
 
 For TikTok, show the prompt immediately for eligible videos because reliable current-time / duration monitoring is not available.
 
-The full-version prompt is separate from the end-countdown auto-advance UI. If the end-countdown UI is visible, hide the full-version prompt.
+The full-version prompt and end-countdown controls may be visible together. Neither suppresses the other. Selecting the full version uses the normal video switch and clears the previous video's countdown.
 
 After playing the full version, reuse the existing now-playing scroll behavior: scroll to the playing card when it is visible in the filtered list, otherwise scroll to the filtered-out notice / result area.
 
@@ -307,7 +309,7 @@ The handle and expanded `.player-window-actions` follow the rendered player widt
 
 In expanded mode, group collapse / close as transient window chrome. Show it when the player opens, while a mouse pointer is over the video surface, upper handle, or visible window chrome, during handle interaction, and for keyboard navigation. On touch-oriented devices, also show it when the Now Playing area is touched or an actual YouTube / TikTok playback state change is reported. Do not place a transparent interception layer over either iframe. Fade the chrome after about 2.6 seconds of inactivity, then remove the group from layout and pointer interaction. Countdown and Full ver. controls are notifications and must not trigger or follow this auto-hide state. Interacting with a notification must not insert the transient chrome and move the notification before its click completes.
 
-When the rendered player width is 300px or less, place the countdown or Full ver. controls on their own first row and show collapse / close on the second row only while the transient chrome is visible. Measure the actual visible action height and reserve matching space above the frame so hidden chrome never leaves an empty row. Keep the minimum space required by the resize handle even when no action UI is visible.
+Right-align the full-version prompt before the countdown pair. Put both groups on one row when they fit the actual player width; otherwise wrap the countdown pair together below the full-version action. Keep collapse / close on a separate row above notifications, so revealing them does not move the notification row relative to the video. Measure the actual visible action height and reserve matching space above the frame so hidden controls never leave an empty row. Keep the minimum space required by the resize handle even when no action UI is visible. In collapsed mode, the actions grow upward from the playback bar. Raise the floating page-top / now-playing button stack only if its normal position would overlap notification buttons.
 
 Transparent space around a narrow player must not intercept list interactions. Only the rendered stage and visible window-action controls should receive pointer input.
 

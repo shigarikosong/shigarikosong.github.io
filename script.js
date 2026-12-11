@@ -450,8 +450,8 @@ function handleVideoEnded() {
 // ===== end指定による連続再生カウントダウン =====
 function getEndCountdownUi() {
   let wrapper = document.getElementById("endCountdownControls");
-  const actions = document.querySelector(".player-window-actions");
-  if (wrapper || !actions) return wrapper;
+  const notifications = document.querySelector(".player-window-notifications");
+  if (wrapper || !notifications) return wrapper;
 
   wrapper = document.createElement("div");
   wrapper.id = "endCountdownControls";
@@ -486,7 +486,7 @@ function getEndCountdownUi() {
   });
 
   wrapper.append(nextButton, keepButton);
-  actions.insertBefore(wrapper, actions.firstElementChild);
+  notifications.append(wrapper);
 
   return wrapper;
 }
@@ -497,8 +497,6 @@ function formatCountdownTime(seconds) {
 }
 
 function showEndCountdownUi(remainingSeconds) {
-  hideFullVersionPromptUi();
-
   const wrapper = getEndCountdownUi();
   const time = document.getElementById("endCountdownTime");
   const nextButton = document.getElementById("endCountdownNextBtn");
@@ -525,7 +523,8 @@ function stopEndCountdownMonitor(options = {}) {
   hideEndCountdownUi();
   endCountdownVideoKey = null;
   endCountdownState = window.EndCountdownPolicy.createState(
-    resetGrace ? null : endCountdownState.graceStartedAt
+    resetGrace ? null : endCountdownState.graceStartedAt,
+    resetGrace ? null : endCountdownState.pausedAt
   );
   isEndAutoAdvancing = false;
 }
@@ -550,6 +549,16 @@ function shouldUseEndAutoAdvance(video) {
 
 function resetEndOverrunGrace() {
   endCountdownState = { ...endCountdownState, graceStartedAt: null };
+}
+
+function syncEndCountdownPause(playerState) {
+  if (!endCountdownVideoKey) return;
+  const states = window.YT?.PlayerState;
+  if (playerState === (states?.PLAYING ?? 1)) {
+    endCountdownState = window.EndCountdownPolicy.setPaused(endCountdownState, false, Date.now());
+  } else if ([states?.PAUSED ?? 2, states?.BUFFERING ?? 3, states?.CUED ?? 5].includes(playerState)) {
+    endCountdownState = window.EndCountdownPolicy.setPaused(endCountdownState, true, Date.now());
+  }
 }
 
 function advanceFromEndCountdown() {
@@ -608,6 +617,7 @@ function startEndCountdownMonitor(video) {
 
   if (!shouldUseEndAutoAdvance(video)) return;
 
+  syncEndCountdownPause(getYouTubePlayerState());
   checkEndCountdown(video);
   endCountdownTimer = setInterval(() => checkEndCountdown(video), 500);
 }
@@ -623,25 +633,12 @@ function getFullVersionPromptText(video) {
   return video?._fullButtonText || DEFAULT_FULL_VERSION_PROMPT_TEXT;
 }
 
-function getPlayerWindowActions() {
-  let actions = document.querySelector(".player-window-actions");
-  if (actions) return actions;
-
-  const actionsHost = playerStageDock || fixedPlayerEl?.firstElementChild;
-  if (!actionsHost) return null;
-
-  actions = document.createElement("div");
-  actions.className = "player-window-actions";
-  actionsHost.prepend(actions);
-  return actions;
-}
-
 function getFullVersionPromptUi() {
   let wrapper = document.getElementById("fullVersionPromptControls");
   if (wrapper) return wrapper;
 
-  const actions = getPlayerWindowActions();
-  if (!actions) return null;
+  const notifications = document.querySelector(".player-window-notifications");
+  if (!notifications) return null;
 
   wrapper = document.createElement("div");
   wrapper.id = "fullVersionPromptControls";
@@ -655,22 +652,12 @@ function getFullVersionPromptUi() {
   button.addEventListener("click", playFullVersionFromPrompt);
 
   wrapper.append(button);
-  actions.insertBefore(wrapper, actions.firstElementChild);
+  notifications.prepend(wrapper);
 
   return wrapper;
 }
 
-function isEndCountdownUiVisible() {
-  const wrapper = document.getElementById("endCountdownControls");
-  return Boolean(wrapper && !wrapper.classList.contains("hidden"));
-}
-
 function showFullVersionPromptUi(video) {
-  if (isEndCountdownUiVisible()) {
-    hideFullVersionPromptUi();
-    return;
-  }
-
   const targetVideo = getFullVersionTargetVideo(video);
   if (!targetVideo) {
     hideFullVersionPromptUi();
@@ -989,6 +976,7 @@ function toggleYouTubePlayback() {
 
   if (isYouTubePlaybackRequested) {
     isYouTubePlaybackRequested = false;
+    syncEndCountdownPause(pausedState);
     ytPlayer.pauseVideo();
     updatePlayPauseButton(pausedState);
   } else {
@@ -1412,6 +1400,7 @@ function tryInitYtPlayer() {
       onStateChange: (e) => {
         console.log('YouTube state:', e.data, 'repeatMode:', getRepeatMode(), 'randomMode:', isRandomModeEnabled());
         updatePlayPauseButton(e.data, 'youtube');
+        if (getCurrentPlaybackPlatform().includes('youtube')) syncEndCountdownPause(e.data);
         notifyPlayerMediaStateChange('youtube', e.data);
 
         if (e.data === YT.PlayerState.PLAYING) {
@@ -1797,6 +1786,7 @@ function getPlaybackQueueControlsSpace() {
 function updateFixedPlayerOffsets() {
   const nowPlayingWrapperEl = document.getElementById('nowPlayingWrapper');
   if (!fixedPlayerEl || !nowPlayingWrapperEl) return;
+  requestNowPlayingFloatingButtonUpdate();
 
   if (getComputedStyle(fixedPlayerEl).display === 'none') {
     document.body.style.paddingBottom = '0px';
@@ -2090,6 +2080,7 @@ window.visualViewport?.addEventListener('resize', updateActiveTagChipsPosition);
     actions.classList.toggle('is-compact-layout', width <= COMPACT_PLAYER_ACTIONS_MAX_WIDTH);
 
     const actionsHeight = Math.ceil(actions.getBoundingClientRect().height);
+    requestNowPlayingFloatingButtonUpdate();
     const actionsSpace = Math.max(40, actionsHeight + 12);
     if (actionsSpace === lastActionsSpace) return;
 
@@ -3258,6 +3249,10 @@ function syncNowPlayingFloatingButtonOffset(button, shouldShow) {
   const playerOffset = window.ScrollUtils.getPlayerBottomOffset();
   const isPlayerVisible = playerOffset > 0;
   const backToTopButton = document.getElementById('backToTopButton');
+  const clearance = isPlayerVisible ? getFloatingPlayerNotificationClearance(
+    button, backToTopButton, shouldShow, playerOffset
+  ) : 0;
+  document.body.style.setProperty('--floating-player-clearance', `${clearance}px`);
 
   button.style.setProperty('--back-to-top-player-offset', `${playerOffset}px`);
   button.classList.toggle('is-player-visible', isPlayerVisible);
@@ -3267,6 +3262,24 @@ function syncNowPlayingFloatingButtonOffset(button, shouldShow) {
     backToTopButton.classList.toggle('has-now-playing-companion', shouldShow);
     backToTopButton.dispatchEvent(new Event('now-playing-companion-change'));
   }
+}
+
+function getFloatingPlayerNotificationClearance(nowPlayingButton, topButton, showNowPlaying, playerOffset) {
+  if (document.body.classList.contains('is-playback-queue-open')) return 0;
+  const controls = [...document.querySelectorAll('.player-window-notifications button')]
+    .map(button => button.getBoundingClientRect())
+    .filter(rect => rect.width > 0 && rect.height > 0);
+  if (!controls.length) return 0;
+
+  const buttons = [];
+  const addButton = (button, offset) => {
+    if (!button) return;
+    const { left, right, height } = button.getBoundingClientRect();
+    if (height > 0) buttons.push({ left, right, height, bottom: playerOffset + offset });
+  };
+  if (showNowPlaying) addButton(nowPlayingButton, 10);
+  addButton(topButton, showNowPlaying ? 64 : 10);
+  return window.ScrollUtils.getFloatingPlayerClearance(buttons, controls, window.innerHeight);
 }
 
 function updateNowPlayingFloatingButton() {

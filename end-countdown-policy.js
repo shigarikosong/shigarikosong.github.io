@@ -2,17 +2,26 @@
   const COUNTDOWN_SECONDS = 10;
   const SEEK_JUMP_THRESHOLD_SECONDS = 2.5;
 
-  function createState(graceStartedAt = null) {
-    return { previousTime: null, graceStartedAt };
+  function createState(graceStartedAt = null, pausedAt = null) {
+    return { previousTime: null, graceStartedAt, pausedAt };
+  }
+
+  function setPaused(state, paused, now) {
+    if (paused) return state.pausedAt == null ? { ...state, pausedAt: now } : state;
+    if (state.pausedAt == null) return state;
+
+    const graceStartedAt = state.graceStartedAt === null ? null
+      : state.graceStartedAt + Math.max(0, now - state.pausedAt);
+    return { ...state, graceStartedAt, pausedAt: null };
   }
 
   function evaluate(state, { currentTime, endSeconds, now }) {
-    if (![currentTime, endSeconds, now].every(Number.isFinite)) return null;
+    if (state.pausedAt != null || ![currentTime, endSeconds, now].every(Number.isFinite)) return null;
 
     const remainingSeconds = endSeconds - currentTime;
     if (remainingSeconds > 0) {
       return {
-        state: { previousTime: currentTime, graceStartedAt: null },
+        state: { ...state, previousTime: currentTime, graceStartedAt: null },
         remainingSeconds: remainingSeconds <= COUNTDOWN_SECONDS ? remainingSeconds : null,
         advance: false
       };
@@ -34,5 +43,5 @@
     };
   }
 
-  window.EndCountdownPolicy = Object.freeze({ createState, evaluate });
+  window.EndCountdownPolicy = Object.freeze({ createState, setPaused, evaluate });
 })();

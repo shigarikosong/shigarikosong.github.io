@@ -42,6 +42,24 @@
     return getPlayerBottomOffset(options) + extra;
   }
 
+  function getFloatingPlayerClearance(buttons, controls, viewportHeight, gap = 8) {
+    let clearance = 0;
+    let previousClearance;
+    // Raising one button can move its companion into another notification row.
+    do {
+      previousClearance = clearance;
+      for (const control of controls) {
+        for (const { left, right, bottom, height } of buttons) {
+          const buttonBottom = viewportHeight - bottom - clearance;
+          if (left >= control.right || right <= control.left ||
+              buttonBottom <= control.top - gap || buttonBottom - height >= control.bottom + gap) continue;
+          clearance = Math.ceil(viewportHeight - bottom - control.top + gap);
+        }
+      }
+    } while (clearance !== previousClearance);
+    return clearance;
+  }
+
   function scrollElementIntoComfortView(element, options = {}) {
     if (!element) return;
 
@@ -145,6 +163,7 @@
     getStickyTopOffset,
     getPlayerBottomOffset,
     getBottomReservedHeight,
+    getFloatingPlayerClearance,
     getVisibleResultCountElement,
     scrollElementIntoComfortView,
     scrollPlayingCardIntoComfortView,
