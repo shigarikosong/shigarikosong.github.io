@@ -75,6 +75,7 @@
     video._number = normalizeVideoNumber(video["number"]);
     video._fullNumber = normalizeVideoNumber(video["full_number"]);
     video._fullButtonText = String(video["full_button_text"] ?? "").trim();
+    video._titleSearch = String(video["title_search"] ?? "").trim();
     video._playerAspect = normalizePlayerAspect(video["player_aspect"]);
     video._is3D = is3D;
     video._isShorts = isShorts;
@@ -83,6 +84,7 @@
     video._time = dependencies.parseYmdToTime(video["公開日"] || video["公開月"]);
     video._searchText = [
       video["title"],
+      video._titleSearch,
       video["title_kana"],
       video["artist"],
       video["artist_kana"],

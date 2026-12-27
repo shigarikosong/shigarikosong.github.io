@@ -89,6 +89,39 @@ for (const mobile of [false, true]) {
   });
 }
 
+test('title aliases guide card clicks and manual search without changing display titles or filters', async t => {
+  const officialTitle = 'Hurrah!! (にじきみ ver.) [Prism Stage Edition]';
+  const app = await createAppFixture(t, [
+    videoRow(firstId, { title: officialTitle, title_search: ' Hurrah!! ', '担当区分': 'VOCAL' }),
+    videoRow(secondId, { title: 'Hurrah!!', title_search: '  ', '担当区分': 'VOCAL' }),
+    videoRow(thirdId, { title: 'Hurrah!!', '担当区分': 'DANCE' }),
+    videoRow('ddddddddddd', { title: 'D/N/A', title_search: 'DNA', '担当区分': 'VOCAL' }),
+    videoRow('eeeeeeeeeee', { title: '㋰責任集合体', title_search: 'ム責任集合体', '担当区分': 'VOCAL' })
+  ]);
+  const { document, window } = app;
+  const search = document.getElementById('searchInput');
+  const titleButton = id => document.querySelector(`[data-video-key="${id}__0"] .video-title`);
+  window.FilterState.setTagState('role', 'VOCAL', 'include');
+  window.applyFilters({ scrollAfterUpdate: false });
+  assert.equal(titleButton(firstId).textContent, officialTitle);
+  titleButton(firstId).click();
+  assert.equal(search.value, 'Hurrah!!');
+  assert.equal(document.getElementById('mobileSearchInput').value, 'Hurrah!!');
+  assert.deepEqual(app.visibleKeys(), [`${firstId}__0`, `${secondId}__0`]);
+  assert.equal(window.FilterState.isTagIncluded('role', 'VOCAL'), true);
+  titleButton(secondId).click();
+  assert.equal(search.value, 'Hurrah!!');
+
+  for (const [query, id] of [
+    [officialTitle, firstId], ['DNA', 'ddddddddddd'], ['D/N/A', 'ddddddddddd'],
+    ['ム責任集合体', 'eeeeeeeeeee'], ['㋰責任集合体', 'eeeeeeeeeee']
+  ]) {
+    search.value = query;
+    search.dispatchEvent(new window.Event('input', { bubbles: true }));
+    assert.deepEqual(app.visibleKeys(), [`${id}__0`]);
+  }
+});
+
 test('unchanged search results reuse cards and widths while updating search controls and scroll', async t => {
   const app = await createAppFixture(t, [
     videoRow(firstId, { title: 'Keep Alpha' }), videoRow(secondId, { title: 'Keep Beta' })
