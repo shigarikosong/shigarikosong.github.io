@@ -57,6 +57,7 @@
     const collabLivers = parseCommaTags(video["コラボライバー"]);
     const collabUnits = parseCommaTags(video["コラボユニット"]);
     const platform = String(video["platform"] || "").trim().toLowerCase();
+    const visiblePlatform = platform === window.ExternalMusicLinks?.platform ? "" : video["platform"];
     const startSeconds = parseTimeToSeconds(video["start"], 0);
     const parsedEndSeconds = parseTimeToSeconds(video["end"], null);
     const endSeconds = parsedEndSeconds !== null && parsedEndSeconds > startSeconds
@@ -87,8 +88,8 @@
       video["artist_kana"],
       video["waku_name"],
       video["カテゴリ"],
-      video["platform"],
-      dependencies.getPlatformLabel?.(platform),
+      visiblePlatform,
+      visiblePlatform ? dependencies.getPlatformLabel?.(platform) : "",
       video["動画種別"],
       video["担当区分"],
       video["コラボライバー"],

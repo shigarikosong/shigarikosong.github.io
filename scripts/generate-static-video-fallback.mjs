@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import externalMusicLinks from '../external-music-links.js';
 
 const FALLBACK_LIMIT = 30;
 const START_MARKER = '<!-- STATIC_VIDEO_FALLBACK_START -->';
@@ -65,6 +66,7 @@ function extractTikTokPostId(value) {
 
 function getVideoUrl(video) {
   const platform = String(video.platform ?? '').trim().toLowerCase();
+  if (platform === externalMusicLinks.platform) return '';
   const videoId = platform === 'tiktok'
     ? extractTikTokPostId(video.videoId)
     : extractYouTubeVideoId(video.videoId);
@@ -102,6 +104,9 @@ function renderVideoEntry(video) {
     video.Shorts === 'TRUE' ? 'Shorts' : ''
   ].filter(Boolean).join(', ');
   const url = getVideoUrl(video);
+  const visiblePlatform = String(video.platform ?? '').trim() === externalMusicLinks.platform ? '' : video.platform;
+  const musicLinks = externalMusicLinks.getLinks(video)
+    .map(({ url, label }) => `\n        <a href="${escapeHtml(url)}">${escapeHtml(label)}</a>`).join('');
   const dateValue = /^\d{4}-\d{2}-\d{2}$/.test(publishedAt)
     ? `<time datetime="${escapeHtml(publishedAt)}">${escapeHtml(publishedAt)}</time>`
     : escapeHtml(publishedAt);
@@ -112,11 +117,11 @@ function renderVideoEntry(video) {
         <dl>${artist ? renderField('アーティスト', artist) : ''}${
           publishedAt ? `\n          <div><dt>公開日</dt><dd>${dateValue}</dd></div>` : ''
         }${renderField('動画・配信名', video.waku_name)}${renderField('カテゴリ', video['カテゴリ'])}${
-          renderField('プラットフォーム', video.platform)
+          renderField('プラットフォーム', visiblePlatform)
         }${renderField('担当', splitTags(video['担当区分']).join(', '))}${renderField('形式', formats)}${
           renderField('コラボ', splitTags(video['コラボライバー']).join(', '))
         }${renderField('コラボユニット', splitTags(video['コラボユニット']).join(', '))}</dl>
-        ${url ? `<a href="${escapeHtml(url)}">${escapeHtml(video.platform || '動画')}で見る</a>` : ''}
+        ${url ? `<a href="${escapeHtml(url)}">${escapeHtml(video.platform || '動画')}で見る</a>` : ''}${musicLinks}
       </article>`;
 }
 

@@ -1,8 +1,9 @@
 import { readFile } from "node:fs/promises";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
+import externalMusicLinks from "../external-music-links.js";
 
-const SUPPORTED_PLATFORMS = new Set(["YouTube", "TikTok"]);
+const SUPPORTED_PLATFORMS = new Set(["YouTube", "TikTok", externalMusicLinks.platform]);
 const SUPPORTED_CATEGORIES = new Set(["ソロ", "コラボ", "あやかき"]);
 const SUPPORTED_BOOLEAN_VALUES = new Set(["TRUE", "FALSE"]);
 const SUPPORTED_PLAYER_ASPECTS = new Set(["9:16", "16:9"]);
@@ -133,6 +134,9 @@ export function validateVideoData(videos, metaRows) {
       const artist = toText(row.artist);
       const videoId = toText(row.videoId);
       const platform = toText(row.platform);
+      const externalOnly = platform === externalMusicLinks.platform;
+      const externalUrl = toText(row.external_url);
+      const validExternalUrl = externalMusicLinks.normalizeUrl(externalUrl);
       const category = toText(row["カテゴリ"]);
       const threeD = toText(row["3D"]);
       const shorts = toText(row.Shorts);
@@ -154,10 +158,22 @@ export function validateVideoData(videos, metaRows) {
 
       if (!title) errors.push(`${label}: title は必須です`);
       if (!artist) errors.push(`${label}: artist は必須です`);
-      if (!videoId) errors.push(`${label}: videoId は必須です`);
+      if (!externalOnly && !videoId) errors.push(`${label}: videoId は必須です`);
+      if (externalUrl && !validExternalUrl) {
+        errors.push(`${label}: external_url は有効な HTTPS URL にしてください`);
+      }
+      if (toText(row.link_text) && !externalUrl) {
+        errors.push(`${label}: link_text を使う場合は external_url も指定してください`);
+      }
+      if (externalOnly) {
+        if (!externalUrl) errors.push(`${label}: platform が有料の行には external_url が必要です`);
+        if ([videoId, toText(row.start), toText(row.end), fullNumber, playerAspect].some(Boolean)) {
+          errors.push(`${label}: platform が有料の行では videoId、start、end、full_number、player_aspect は空欄にしてください`);
+        }
+      }
 
       if (!SUPPORTED_PLATFORMS.has(platform)) {
-        errors.push(`${label}: platform は YouTube または TikTok にしてください (${formatValue(row.platform)})`);
+        errors.push(`${label}: platform は YouTube、TikTok、有料のいずれかにしてください (${formatValue(row.platform)})`);
       }
 
       if (!SUPPORTED_CATEGORIES.has(category)) {
@@ -165,6 +181,7 @@ export function validateVideoData(videos, metaRows) {
       }
 
       [["3D", threeD], ["Shorts", shorts]].forEach(([field, value]) => {
+        if (externalOnly && !value) return;
         if (!SUPPORTED_BOOLEAN_VALUES.has(value)) {
           errors.push(`${label}: ${field} は TRUE または FALSE にしてください (${formatValue(row[field])})`);
         }
@@ -228,16 +245,18 @@ export function validateVideoData(videos, metaRows) {
         validateCommaSeparatedField(row, field, label, errors);
       });
 
-      normalizedRows.push({ label, number, fullNumber });
+      normalizedRows.push({ label, number, fullNumber, externalOnly });
     });
 
-    const knownNumbers = new Set(normalizedRows.map(row => row.number).filter(Boolean));
+    const knownNumbers = new Map(normalizedRows.filter(row => row.number).map(row => [row.number, row]));
     normalizedRows.forEach(({ label, number, fullNumber }) => {
       if (!fullNumber) return;
       if (fullNumber === number) {
         errors.push(`${label}: full_number に自分自身のnumberは指定できません`);
       } else if (!knownNumbers.has(fullNumber)) {
         errors.push(`${label}: full_number ${formatValue(fullNumber)} の参照先が存在しません`);
+      } else if (knownNumbers.get(fullNumber).externalOnly) {
+        errors.push(`${label}: full_number の参照先はサイト内で再生できる行にしてください`);
       }
     });
   }
