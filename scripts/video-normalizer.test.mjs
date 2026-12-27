@@ -38,6 +38,7 @@ test('動画データを既存の内部フィールドへ正規化する', () =>
     full_button_text: '  3D ver.を再生  ',
     player_aspect: ' 9:16 ',
     title: 'テスト曲',
+    title_search: '  別名テスト  ',
     title_kana: 'てすときょく',
     artist: 'テスト Artist',
     artist_kana: 'てすとあーてぃすと',
@@ -67,6 +68,7 @@ test('動画データを既存の内部フィールドへ正規化する', () =>
   assert.equal(normalized._number, '12');
   assert.equal(normalized._fullNumber, '34');
   assert.equal(normalized._fullButtonText, '3D ver.を再生');
+  assert.equal(normalized._titleSearch, '別名テスト');
   assert.equal(normalized._playerAspect, '9:16');
   assert.equal(normalized._is3D, true);
   assert.equal(normalized._isShorts, true);
@@ -74,6 +76,7 @@ test('動画データを既存の内部フィールドへ正規化する', () =>
   assert.equal(normalized._endSeconds, 72);
   assert.equal(normalized._time, 123456789);
   assert.match(normalized._searchText, /テスト曲/);
+  assert.match(normalized._searchText, /別名テスト/);
   assert.match(normalized._searchText, /youtube/);
   assert.match(normalized._searchText, /倉持めると/);
 });

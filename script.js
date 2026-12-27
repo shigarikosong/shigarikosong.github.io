@@ -2805,7 +2805,7 @@ function createVideoCardPlayButton(video, item) {
   return playButton;
 }
 
-function createVideoSearchAction(kind, value, sourceVideoKey) {
+function createVideoSearchAction(kind, value, sourceVideoKey, searchValue = value) {
   const isTitle = kind === 'title';
   const button = document.createElement('button');
   button.type = 'button';
@@ -2814,7 +2814,9 @@ function createVideoSearchAction(kind, value, sourceVideoKey) {
   button.title = value || '';
   button.setAttribute(
     'aria-label',
-    `${isTitle ? '曲名' : 'アーティスト'}「${value}」で検索`
+    searchValue === value
+      ? `${isTitle ? '曲名' : 'アーティスト'}「${value}」で検索`
+      : `曲名「${value}」を「${searchValue}」で検索`
   );
 
   const text = document.createElement('span');
@@ -2822,7 +2824,7 @@ function createVideoSearchAction(kind, value, sourceVideoKey) {
   text.textContent = value;
   button.appendChild(text);
   button.addEventListener('click', () => {
-    applySearchQuery(value, { sourceVideoKey });
+    applySearchQuery(searchValue, { sourceVideoKey });
   });
   return button;
 }
@@ -2830,7 +2832,8 @@ function createVideoSearchAction(kind, value, sourceVideoKey) {
 function createVideoCardTopRow(video, sourceVideoKey) {
   const topRow = document.createElement('div');
   topRow.className = 'video-item-row';
-  topRow.appendChild(createVideoSearchAction('title', video["title"], sourceVideoKey));
+  const title = video["title"];
+  topRow.appendChild(createVideoSearchAction('title', title, sourceVideoKey, video._titleSearch || title));
 
   if (video["artist"]) {
     const slash = document.createElement('span');

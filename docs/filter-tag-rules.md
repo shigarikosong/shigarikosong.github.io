@@ -77,6 +77,7 @@ Clicking a chip should clear only that condition:
 - Player, random playback, repeat mode, and related playback behavior
 - Calls `SearchUtils.parseSearchQuery()` once per `applyFilters()` call, then reuses the parsed expression for every video match.
 - Build replacement video cards in a `DocumentFragment`, append them together, then run overflow measurement and dispatch `videoListRendered`.
+- A nonempty `title_search` is included in full-text search and replaces the search-box value on title clicks. The original title remains visible and searchable. An empty or whitespace-only alias falls back to the original title; artist clicks and existing filter conditions are unchanged.
 - For title/artist overflow updates, batch DOM resets, layout reads, and style writes instead of alternating them for each card.
 - Search input remains synchronous. Ignore a repeated input/change event only when its raw value matches the last query actually applied, including queries set by card actions or reset. Keep change-only input supported; do not add a debounce.
 - During `applyFilters()`, reuse cards only when the normalized row objects and their order, card count, and include/exclude state all match the last render. New row objects from data reloads must rebuild cards even when playback keys are unchanged.
