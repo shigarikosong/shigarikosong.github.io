@@ -6,7 +6,7 @@ import externalMusicLinks from "../external-music-links.js";
 const SUPPORTED_PLATFORMS = new Set(["YouTube", "TikTok", externalMusicLinks.platform]);
 const SUPPORTED_CATEGORIES = new Set(["ソロ", "コラボ", "あやかき"]);
 const SUPPORTED_BOOLEAN_VALUES = new Set(["TRUE", "FALSE"]);
-const SUPPORTED_PLAYER_ASPECTS = new Set(["9:16", "16:9"]);
+const SUPPORTED_PLAYER_ASPECTS = new Set(["9:16", "16:9", "1:1"]);
 const COMMA_SEPARATED_FIELDS = ["動画種別", "担当区分", "コラボライバー", "コラボユニット"];
 
 function toText(value) {
@@ -197,7 +197,7 @@ export function validateVideoData(videos, metaRows) {
       });
 
       if (playerAspect && !SUPPORTED_PLAYER_ASPECTS.has(playerAspect)) {
-        errors.push(`${label}: player_aspect は 9:16、16:9、または空欄にしてください (${formatValue(row.player_aspect)})`);
+        errors.push(`${label}: player_aspect は 9:16、16:9、1:1、または空欄にしてください (${formatValue(row.player_aspect)})`);
       }
 
       if (fullNumber && !/^\d+$/.test(fullNumber)) {

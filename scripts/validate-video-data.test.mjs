@@ -48,6 +48,10 @@ test("音楽配信リンクとリンク専用行を受け入れ、不正なリ�
   assert.match(validateVideoData([createVideo({ full_number: "2" }), external], validMeta).errors.join(), /サイト内で再生/);
 });
 
+test("正方形のプレイヤー指定を受け入れる", () => {
+  assert.deepEqual(validateVideoData([createVideo({ player_aspect: "1:1" })], validMeta).errors, []);
+});
+
 test("曲名とアーティストの空欄・空白だけを検出する", () => {
   const videos = [
     createVideo({ title: "   " }),

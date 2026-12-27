@@ -35,7 +35,7 @@
 
   function normalizePlayerAspect(value) {
     const aspect = String(value ?? "").trim();
-    return aspect === "9:16" || aspect === "16:9" ? aspect : "";
+    return ["9:16", "16:9", "1:1"].includes(aspect) ? aspect : "";
   }
 
   function getRuntimeDependencies() {

@@ -1,6 +1,7 @@
 (() => {
   const LAYOUT_LANDSCAPE = 'landscape';
   const LAYOUT_SHORTS = 'shorts';
+  const LAYOUT_SQUARE = 'square';
   const LAYOUT_TIKTOK = 'tiktok';
   const DEFAULT_SIZE_PREFERENCE = 360;
   const MIN_LANDSCAPE_HEIGHT = 200;
@@ -8,6 +9,7 @@
   const ASPECT_RATIOS = Object.freeze({
     [LAYOUT_LANDSCAPE]: 16 / 9,
     [LAYOUT_SHORTS]: 9 / 16,
+    [LAYOUT_SQUARE]: 1,
     [LAYOUT_TIKTOK]: 9 / 16
   });
   const MIN_SIZE_PREFERENCE = MIN_EMBED_VIEWPORT / ASPECT_RATIOS[LAYOUT_LANDSCAPE];
@@ -23,6 +25,7 @@
     if (isTikTok) return LAYOUT_TIKTOK;
     if (playerAspect === '9:16') return LAYOUT_SHORTS;
     if (playerAspect === '16:9') return LAYOUT_LANDSCAPE;
+    if (playerAspect === '1:1') return LAYOUT_SQUARE;
     return isShorts ? LAYOUT_SHORTS : LAYOUT_LANDSCAPE;
   }
 
@@ -40,6 +43,10 @@
     const requestedSize = clampSizePreference(preferredSize);
     const preferredMinimumHeight = getPreferredMinimumHeight(layout);
     const maxRatioHeight = Math.min(available.height, available.width / ratio);
+    if (layout === LAYOUT_SQUARE) {
+      const edge = Math.max(1, Math.round(Math.min(maxRatioHeight, Math.max(preferredMinimumHeight, requestedSize))));
+      return { width: edge, height: edge };
+    }
     const useCompactVerticalSize = (
       ratio < 1 &&
       requestedSize < preferredMinimumHeight &&
@@ -108,6 +115,7 @@
   window.PlayerSizePolicy = Object.freeze({
     LAYOUT_LANDSCAPE,
     LAYOUT_SHORTS,
+    LAYOUT_SQUARE,
     LAYOUT_TIKTOK,
     DEFAULT_SIZE_PREFERENCE,
     MIN_EMBED_VIEWPORT,

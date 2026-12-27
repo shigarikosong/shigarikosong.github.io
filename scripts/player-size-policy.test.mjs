@@ -34,6 +34,19 @@ test('動画属性から通常・Shorts・TikTokのレイアウトを選ぶ', ()
   );
 });
 
+test('1:1指定は優先され、画面サイズによらず正方形を保つ', () => {
+  const layout = policy.resolveLayout({ isShorts: true, playerAspect: '1:1' });
+  assert.equal(layout, policy.LAYOUT_SQUARE);
+  assert.equal(policy.resolveLayout({ isTikTok: true, playerAspect: '1:1' }), policy.LAYOUT_TIKTOK);
+  for (const [preference, width, height, edge] of [
+    [360, 1000, 800, 360], [360, 270, 800, 270], [360, 1000, 240, 240],
+    [150, 1000, 800, 200], [360, 1000, 170, 170], [360, 170, 800, 170]
+  ]) {
+    assert.deepEqual(toPlain(policy.calculateSize(preference, layout, { width, height })),
+      { width: edge, height: edge });
+  }
+});
+
 test('通常動画は16:9を維持し、利用可能幅でクランプする', () => {
   assert.deepEqual(
     toPlain(policy.calculateSize(360, policy.LAYOUT_LANDSCAPE, {
