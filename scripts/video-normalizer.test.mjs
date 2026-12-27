@@ -81,6 +81,10 @@ test('動画データを既存の内部フィールドへ正規化する', () =>
   assert.match(normalized._searchText, /倉持めると/);
 });
 
+test('正方形のプレイヤー指定を保持する', () => {
+  assert.equal(createVideoNormalizer().normalizeVideo({ player_aspect: ' 1:1 ' })._playerAspect, '1:1');
+});
+
 test('空欄・無効値は既存の初期値へ正規化する', () => {
   const normalizer = createVideoNormalizer();
   const videos = [{

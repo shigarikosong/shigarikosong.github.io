@@ -289,7 +289,7 @@ When switching between landscape and vertical videos, apply the new stage dimens
 
 The preferred player size is stored in localStorage as `playerSizePreference`. Treat the old `playerHeightPx` value as a migration source when the new key is absent. The preference normally behaves like a requested height, but values below the 200px landscape height boundary represent the compact-width range. Switching media layout or clamping to the current viewport must not overwrite the preference.
 
-Regular YouTube videos use 16:9. YouTube Shorts and TikTok use 9:16 when the viewport can accommodate it. A YouTube row may explicitly override the automatic Shorts-based choice with `player_aspect` set to `9:16` or `16:9`; blank and unsupported values fall back to the automatic rule. TikTok remains vertical.
+Regular YouTube videos use 16:9. YouTube Shorts and TikTok use 9:16 when the viewport can accommodate it. A YouTube row may explicitly override the automatic Shorts-based choice with `player_aspect` set to `9:16`, `16:9`, or `1:1`; blank and unsupported values fall back to the automatic rule. TikTok remains vertical. A square frame keeps equal width and height, with a 200px minimum when space permits, and does not crop padding inside the YouTube embed.
 
 Regular 16:9 YouTube players keep their ratio down to about 356 x 200 pixels. Below that point, keep the iframe height at 200px while reducing its width to a 200 x 200 minimum. Internal YouTube letterboxing is acceptable in this deliberate compact range. Preserve the compact width after reload and media-layout changes.
 
