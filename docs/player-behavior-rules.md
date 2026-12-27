@@ -64,6 +64,8 @@ Normal playback should use `currentFilteredVideos` when available, and fall back
 
 The visible list after search, tag filtering, and exclusion filtering is the basis for previous/next and random playback.
 
+External-only music entries stay in the visible list but are excluded from previous/next, auto-advance, shuffle, and queue candidates. An optional music link on an embedded video does not change its playback eligibility. Full-version prompts only lead to entries playable by the embedded player.
+
 Sequential automatic advance excludes TikTok; shuffle includes TikTok.
 
 Manual random playback should follow the current behavior and target the currently visible list.

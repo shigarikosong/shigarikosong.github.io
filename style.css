@@ -312,6 +312,52 @@ body {
   min-width: 0;
 }
 
+.video-card-external-only {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.video-card-link-footer,
+.video-card-external-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.video-card-link-footer {
+  grid-column: 1 / -1;
+  gap: 4px 12px;
+  justify-content: space-between;
+}
+
+.video-card-external-links {
+  gap: 4px 12px;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.video-card-external-links a {
+  padding: 4px 0;
+  color: #1e40af;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+
+.video-card-external-links a span {
+  display: inline-block;
+  margin-left: 0.3em;
+}
+
+@media (pointer: coarse) {
+  .video-card-external-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
 .meta-row {
   display: flex;
   flex-wrap: wrap;

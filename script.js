@@ -69,7 +69,12 @@ const parseTimeToSeconds = window.VideoNormalizer.parseTimeToSeconds;
 window.parseTimeToSeconds = parseTimeToSeconds;
 
 function getVideoKey(video) {
+  if (isExternalMusicRow(video)) return `external-music:${video._number}`;
   return `${video?.["videoId"]}__${video?._startSeconds ?? parseTimeToSeconds(video?.["start"], 0)}`;
+}
+
+function isExternalMusicRow(video) {
+  return String(video?.platform ?? "").trim() === window.ExternalMusicLinks.platform;
 }
 
 // ===== 再生対象リスト =====
@@ -78,9 +83,10 @@ function getSafeVideoList(list) {
 }
 
 function getCurrentPlaybackList() {
-  return Array.isArray(currentFilteredVideos)
+  const list = Array.isArray(currentFilteredVideos)
     ? getSafeVideoList(currentFilteredVideos)
     : getSafeVideoList(allVideos);
+  return list.filter(video => !isExternalMusicRow(video));
 }
 
 function getVisibleFilteredVideos(videos) {
@@ -93,7 +99,7 @@ function getVisibleFilteredVideos(videos) {
 function getAdjacentPlaybackList(options = {}) {
   return options.autoPlayableOnly
     ? getAutoPlayableVideos()
-    : getSafeVideoList(currentFilteredVideos);
+    : getCurrentPlaybackList();
 }
 
 function isTikTokVideo(video) {
@@ -626,7 +632,8 @@ function startEndCountdownMonitor(video) {
 function getFullVersionTargetVideo(video) {
   if (!video?._fullNumber) return null;
 
-  return allVideos.find(candidate => candidate._number && candidate._number === video._fullNumber) || null;
+  return allVideos.find(candidate => candidate._number === video._fullNumber &&
+    !isExternalMusicRow(candidate)) || null;
 }
 
 function getFullVersionPromptText(video) {
@@ -1442,7 +1449,10 @@ async function loadVideoData() {
       throw new Error('video data was empty');
     }
 
-    const invalidRowIndex = data.findIndex(video => !video || !video.title || !video.videoId);
+    const invalidRowIndex = data.findIndex(video => !video || !video.title ||
+      (isExternalMusicRow(video)
+        ? !String(video.number ?? '').trim() || !window.ExternalMusicLinks.getLinks(video).length
+        : !video.videoId));
     if (invalidRowIndex >= 0) {
       throw new Error(`video data row ${invalidRowIndex + 1} was missing required fields`);
     }
@@ -2976,7 +2986,7 @@ function createVideoCardPrimaryTagRow(video) {
   const roles = video._roles;
   const typeTags = video._types;
   const category = video["カテゴリ"];
-  const normalizedPlatform = video._platform;
+  const normalizedPlatform = isExternalMusicRow(video) ? '' : video._platform;
 
   if (!(
     category ||
@@ -3036,6 +3046,8 @@ function createVideoCardPrimaryTagRow(video) {
 function createVideoCard(video, cardIndex) {
   const item = document.createElement('div');
   item.className = 'video-card p-3 mb-3 bg-blue-100 rounded-lg shadow-md border-2 border-gray-300';
+  const externalOnly = isExternalMusicRow(video);
+  item.classList.toggle('video-card-external-only', externalOnly);
 
   const key = getVideoKey(video);
   item.dataset.videoKey = key;
@@ -3048,11 +3060,33 @@ function createVideoCard(video, cardIndex) {
   content.appendChild(createVideoCardTopRow(video, key));
   content.appendChild(createVideoCardMetaRow(video));
 
-  item.appendChild(createVideoCardPlayButton(video, item));
+  if (!externalOnly) item.appendChild(createVideoCardPlayButton(video, item));
   item.appendChild(content);
 
   const primaryTagRow = createVideoCardPrimaryTagRow(video);
-  if (primaryTagRow) item.appendChild(primaryTagRow);
+  const links = window.ExternalMusicLinks.getLinks(video);
+  if (links.length) {
+    const footer = document.createElement('div');
+    footer.className = 'video-card-link-footer';
+    if (primaryTagRow) footer.appendChild(primaryTagRow);
+    const linkRow = document.createElement('div');
+    linkRow.className = 'video-card-external-links';
+    for (const { url, label } of links) {
+      const link = document.createElement('a');
+      link.href = url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.dataset.focusKey = `external-link:${url}`;
+      link.textContent = label;
+      const icon = document.createElement('span');
+      icon.setAttribute('aria-hidden', 'true');
+      icon.textContent = '↗';
+      link.appendChild(icon);
+      linkRow.appendChild(link);
+    }
+    footer.appendChild(linkRow);
+    item.appendChild(footer);
+  } else if (primaryTagRow) item.appendChild(primaryTagRow);
 
   const collabTagRow = createCollabTagRow(video, cardIndex);
   if (collabTagRow) item.appendChild(collabTagRow);
@@ -3493,6 +3527,7 @@ function updateNowPlaying(video) {
 
 // ===== 動画の再生処理 =====
 function loadVideo(video, item, options = {}) {
+  if (isExternalMusicRow(video)) return;
   resetPlaybackMonitorsForVideo(video);
   const start = video._startSeconds ?? parseTimeToSeconds(video["start"], 0);
   const videoId = video["videoId"];

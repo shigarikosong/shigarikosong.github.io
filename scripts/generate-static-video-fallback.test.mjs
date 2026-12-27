@@ -24,6 +24,15 @@ test('YouTubeの開始時刻を秒数付きURLへ変換する', () => {
   );
 });
 
+test('リンク専用行の静的一覧に公式リンクを出し、不正なURLは出さない', () => {
+  const entry = { title: 'Music', platform: '有料', link_text: '配信 <公式>' };
+  const html = renderFallback([{ ...entry, external_url: 'https://music.example/?a=1&b=2' }]);
+  assert.match(html, /href="https:\/\/music\.example\/\?a=1&amp;b=2">配信 &lt;公式&gt;/);
+  assert.doesNotMatch(html, /youtube\.com/);
+  assert.doesNotMatch(html, /有料|プラットフォーム/);
+  assert.doesNotMatch(renderFallback([{ ...entry, external_url: 'javascript:alert(1)' }]), /javascript:/);
+});
+
 test('静的内容をescapeし、空欄項目は出力しない', () => {
   const html = renderFallback([{
     title: '<曲名 & "引用">', artist: '', videoId: 'abcdefghijk', platform: 'YouTube',

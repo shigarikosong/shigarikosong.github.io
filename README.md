@@ -77,6 +77,12 @@ pnpm run generate:static-fallback
 
 JSON自動更新Workflowはこの生成も実行し、Pull Requestでは`index.html`と`sitemap.xml`に生成差分が残っていないことを確認します。Workflowが動いただけでは`lastmod`を進めず、動画データの追加・修正時だけ更新します。通常表示では、従来どおりJavaScriptが全件の動画一覧へ置き換えます。
 
+#### 音楽配信リンク
+
+- `external_url` に公式の HTTPS URL を1件、`link_text` に任意の文言を入れます。文言が空欄なら「配信サービスで聴く」。既存の YouTube / TikTok 行に足した場合は再生ボタンも残ります。
+- サイト内で再生しない行は `platform` を `有料` にし、`videoId`・`start`・`end`・`full_number`・`player_aspect` は空欄にします。`external_url` と通常の曲情報（`number`・曲名・アーティスト・公開日・カテゴリ）は必須です。`3D` と `Shorts` は空欄で構いません。
+- `有料` は内部用の値なので、カードやプラットフォームフィルターには表示しません。外部リンク専用の行も一覧・検索・通常のタグ絞り込みの対象ですが、サイト内の連続再生・シャッフル・再生キューには入りません。
+
 ## 動画収録状況の自動確認
 
 司賀りこWikiと`data/videos.json`を週1回照合し、候補の有無にかかわらずGitHubの監視Issueへ結果を記録します。

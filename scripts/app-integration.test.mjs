@@ -8,6 +8,48 @@ const secondId = 'bbbbbbbbbbb';
 const thirdId = 'ccccccccccc';
 const tiktokId = '7123456789012345678';
 
+test('external music cards remain searchable without entering shuffle or adjacent playback', async t => {
+  const app = await createAppFixture(t, [
+    videoRow(firstId, { external_url: 'https://music.example/first', '公開月': '2026-09-09' }),
+    videoRow('', { number: '2', platform: '有料', title: 'Stream only', '動画種別': 'ライブ', external_url: 'https://music.example/second',
+      link_text: '公式配信', '公開月': '2026-09-08' }),
+    videoRow(secondId, { '公開月': '2026-09-07' })
+  ], { storage: { playerRepeatMode: 'all' } });
+  const { document, window } = app;
+  const button = id => document.getElementById(id);
+  const card = document.querySelector('[data-video-key="external-music:2"]');
+  assert.ok(card);
+  assert.equal(card.querySelector('.video-card-play-button'), null);
+  assert.doesNotMatch(card.textContent, /有料/);
+  assert.equal(document.querySelector('[data-filter-value="有料"]'), null);
+  assert.equal(card.querySelector('a').href, 'https://music.example/second');
+  assert.match(card.querySelector('a').textContent, /公式配信/);
+  const playable = document.querySelector(`[data-video-key="${firstId}__0"]`);
+  assert.ok(playable.querySelector('.video-card-play-button'));
+  assert.match(playable.querySelector('a').textContent, /配信サービスで聴く/);
+
+  app.youtube.ready();
+  app.play(`${firstId}__0`);
+  button('nextVideoBtn').click();
+  assert.equal(window.nowPlayingKey, `${secondId}__0`);
+  app.play(`${firstId}__0`);
+  app.youtube.emitState(window.YT.PlayerState.ENDED);
+  assert.equal(window.nowPlayingKey, `${secondId}__0`);
+  button('randomPlayButton').click();
+  button('playbackQueueToggle').click();
+  assert.equal(window.nowPlayingKey, `${firstId}__0`);
+  assert.doesNotMatch(button('playbackQueueUpcoming').textContent, /Stream only/);
+
+  window.applySearchQuery('Stream only', { scrollAfterUpdate: false });
+  assert.deepEqual(app.visibleKeys(), ['external-music:2']);
+  const commands = app.youtube.commands.length;
+  button('randomPlayButton').click();
+  assert.equal(app.youtube.commands.length, commands);
+  window.applySearchQuery('', { scrollAfterUpdate: false });
+  document.querySelector('#videoList [data-filter-value="ライブ"]').click();
+  assert.deepEqual(app.visibleKeys(), ['external-music:2']);
+});
+
 for (const mobile of [false, true]) {
   test(`${mobile ? 'mobile' : 'desktop'} search applies immediately without repeating on change`, async t => {
     const app = await createAppFixture(t, [

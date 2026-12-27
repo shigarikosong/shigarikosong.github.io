@@ -34,6 +34,20 @@ test("現在の基本スキーマを受け入れる", () => {
   assert.deepEqual(result.errors, []);
 });
 
+test("音楽配信リンクとリンク専用行を受け入れ、不正なリンクを拒否する", () => {
+  const external = createVideo({
+    number: "2", platform: "有料", videoId: "", start: "",
+    external_url: "https://music.example/track", link_text: "配信サービスで聴く"
+  });
+  assert.deepEqual(validateVideoData([
+    createVideo({ external_url: "https://music.example/other" }), external
+  ], validMeta).errors, []);
+  assert.match(validateVideoData([{ ...external, external_url: "" }], validMeta).errors.join(), /external_url が必要/);
+  assert.match(validateVideoData([{ ...external, external_url: "javascript:alert(1)" }], validMeta).errors.join(), /HTTPS URL/);
+  assert.match(validateVideoData([{ ...external, videoId: "dQw4w9WgXcQ" }], validMeta).errors.join(), /空欄/);
+  assert.match(validateVideoData([createVideo({ full_number: "2" }), external], validMeta).errors.join(), /サイト内で再生/);
+});
+
 test("曲名とアーティストの空欄・空白だけを検出する", () => {
   const videos = [
     createVideo({ title: "   " }),
