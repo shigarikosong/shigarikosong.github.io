@@ -350,6 +350,28 @@ body {
   margin-left: 0.3em;
 }
 
+@media (max-width: 639px) {
+  .video-card-link-footer {
+    justify-content: flex-start;
+    column-gap: 0.375rem;
+  }
+
+  .video-card-link-footer > :is(.video-card-tag-row, .video-card-external-links) {
+    display: contents;
+  }
+
+  .video-card-external-links a {
+    min-width: 0;
+    max-width: 100%;
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+
+  .video-card-external-links a:first-child {
+    margin-inline-start: auto;
+  }
+}
+
 @media (pointer: coarse) {
   .video-card-external-links a {
     display: inline-flex;
